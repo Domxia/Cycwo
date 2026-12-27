@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rad-Training: Gerätetest</title>
+<style>
+  body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px;max-width:900px;margin-inline:auto}
+  h1{font-size:1.4rem}
+  button{font-size:1.1rem;padding:14px 20px;border:0;border-radius:10px;background:#2563eb;color:#fff;margin:4px}
+  button.stop{background:#dc2626}
+  button:disabled{opacity:.4}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}
+  .box{background:#1f1f1f;border-radius:12px;padding:12px;text-align:center}
+  .val{font-size:3.5rem;font-weight:700;font-variant-numeric:tabular-nums}
+  .set{background:#1f1f1f;border-radius:12px;padding:12px;margin:10px 0}
+  .set output{font-size:1.8rem;display:inline-block;min-width:6ch;text-align:center}
+  #log{font:12px monospace;background:#000;padding:8px;height:160px;overflow:auto;white-space:pre-wrap;user-select:text}
+</style>
+</head>
+<body>
+<h1>Gerätetest: KICKR und Pulsgurt</h1>
+<button id="bTrainer">KICKR verbinden</button>
+<button id="bHr">Pulsgurt verbinden</button>
+
+<div class="grid">
+  <div class="box">Leistung (W)<div class="val" id="power">–</div></div>
+  <div class="box">Trittfrequenz<div class="val" id="cadence">–</div></div>
+  <div class="box">Puls<div class="val" id="hr">–</div></div>
+  <div class="box">Tempo (km/h)<div class="val" id="speed">–</div></div>
+</div>
+
+<div class="set">
+  <b>ERG: Zielleistung</b><br>
+  <button data-erg="-10">−10</button><output id="watts">100 W</output><button data-erg="10">+10</button>
+  <button id="bErg" class="ctl" disabled>ERG setzen</button>
+</div>
+<div class="set">
+  <b>Steigungssimulation</b><br>
+  <button data-grade="-1">−1</button><output id="grade">0 %</output><button data-grade="1">+1</button>
+  <button id="bSim" class="ctl" disabled>Steigung setzen</button>
+</div>
+<button id="bStop" class="stop ctl" disabled>Steuerung beenden</button>
+
+<h3>Protokoll</h3>
+<div id="log"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let control = null, watts = 100, grade = 0, mode = null, queue = Promise.resolve();
+
+function log(msg){
+  $('log').textContent += new Date().toLocaleTimeString('de-DE') + '  ' + msg + '\n';
+  $('log').scrollTop = $('log').scrollHeight;
+}
+function setEnabled(on){ document.querySelectorAll('.ctl').forEach(b => b.disabled = !on); }
+
+// Befehle nacheinander senden, sonst meldet Bluetooth "operation in progress"
+function send(bytes){
+  queue = queue.then(async () => {
+    if (!control) return;
+    await control.writeValueWithResponse(new Uint8Array(bytes));
+  }).catch(e => log('Fehler beim Senden: ' + e.message));
+  return queue;
+}
+function sendErg(){
+  mode = 'erg';
+  log('ERG ' + watts + ' W');
+  return send([0x05, watts & 255, (watts >> 8) & 255]);
+}
+function sendSim(){
+  mode = 'sim';
+  log('Steigung ' + grade + ' %');
+  const v = new DataView(new ArrayBuffer(7));
+  v.setUint8(0, 0x11);
+  v.setInt16(1, 0, true);              // Wind
+  v.setInt16(3, grade * 100, true);    // Steigung in 0,01 %
+  v.setUint8(5, 40);                   // Rollwiderstand 0,004
+  v.setUint8(6, 51);                   // Luftwiderstand 0,51 kg/m
+  return send(new Uint8Array(v.buffer));
+}
+
+// FTMS "Indoor Bike Data": die Flags sagen, welche Felder folgen
+function parseBike(v){
+  const f = v.getUint16(0, true); let i = 2; const d = {};
+  if (!(f & 1))  { d.speed = v.getUint16(i, true) / 100; i += 2; }
+  if (f & 2)     i += 2;
+  if (f & 4)     { d.cadence = v.getUint16(i, true) / 2; i += 2; }
+  if (f & 8)     i += 2;
+  if (f & 16)    i += 3;
+  if (f & 32)    i += 2;
+  if (f & 64)    { d.power = v.getInt16(i, true); i += 2; }
+  return d;
+}
+function parseHr(v){ return (v.getUint8(0) & 1) ? v.getUint16(1, true) : v.getUint8(1); }
+
+async function connect(options, onLost){
+  if (!navigator.bluetooth) throw new Error('Dieser Browser kann kein Web Bluetooth. Bitte Chrome und eine https-Adresse verwenden.');
+  const device = await navigator.bluetooth.requestDevice(options);
+  device.addEventListener('gattserverdisconnected', () => { log(device.name + ' getrennt'); onLost(); });
+  const server = await device.gatt.connect();
+  log(device.name + ' verbunden');
+  return server;
+}
+async function listen(service, uuid, handler){
+  const c = await service.getCharacteristic(uuid);
+  c.addEventListener('characteristicvaluechanged', e => handler(e.target.value));
+  await c.startNotifications();
+  return c;
+}
+
+$('bTrainer').onclick = async () => {
+  try {
+    const server = await connect(
+      { filters: [{ namePrefix: 'KICKR' }, { services: [0x1826] }], optionalServices: [0x1826] },
+      () => { control = null; mode = null; setEnabled(false); ['power','cadence','speed'].forEach(k => $(k).textContent = '–'); });
+    const s = await server.getPrimaryService(0x1826);
+    await listen(s, 0x2AD2, v => {
+      const d = parseBike(v);
+      if (d.power !== undefined) $('power').textContent = d.power;
+      if (d.cadence !== undefined) $('cadence').textContent = Math.round(d.cadence);
+      if (d.speed !== undefined) $('speed').textContent = d.speed.toFixed(1);
+    });
+    control = await listen(s, 0x2AD9, v => {
+      if (v.getUint8(0) === 0x80) log(v.getUint8(2) === 1 ? 'KICKR: OK' : 'KICKR: abgelehnt, Befehl ' + v.getUint8(1) + ', Code ' + v.getUint8(2));
+    });
+    await send([0x00]);   // Steuerung anfordern
+    await send([0x07]);   // Start
+    setEnabled(true);
+    try { await navigator.wakeLock.request('screen'); } catch (e) { log('Bildschirm-Sperre nicht verfügbar'); }
+  } catch (e) { log(e.message); }
+};
+
+$('bHr').onclick = async () => {
+  try {
+    const server = await connect({ filters: [{ services: [0x180D] }] }, () => $('hr').textContent = '–');
+    const s = await server.getPrimaryService(0x180D);
+    await listen(s, 0x2A37, v => $('hr').textContent = parseHr(v));
+  } catch (e) { log(e.message); }
+};
+
+document.querySelectorAll('[data-erg]').forEach(b => b.onclick = () => {
+  watts = Math.min(300, Math.max(50, watts + Number(b.dataset.erg)));
+  $('watts').textContent = watts + ' W';
+  if (mode === 'erg') sendErg();
+});
+document.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => {
+  grade = Math.min(10, Math.max(-5, grade + Number(b.dataset.grade)));
+  $('grade').textContent = grade + ' %';
+  if (mode === 'sim') sendSim();
+});
+$('bErg').onclick = sendErg;
+$('bSim').onclick = sendSim;
+$('bStop').onclick = () => { mode = null; log('Steuerung beendet'); send([0x08, 0x01]); send([0x01]); setEnabled(false); };
+</script>
+</body>
+</html>
