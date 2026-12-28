@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Rad-Training: Gerätetest</title>
+<title>Rad-Training: Test</title>
 <style>
   body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0;padding:16px;max-width:900px;margin-inline:auto}
   h1{font-size:1.4rem}
@@ -41,6 +41,14 @@
   <button id="bSim" class="ctl" disabled>Steigung setzen</button>
 </div>
 <button id="bStop" class="stop ctl" disabled>Steuerung beenden</button>
+
+<div class="set">
+  <b>Wahoo / BOLT</b><br>
+  FTP (W): <input id="ftp" type="number" min="50" max="500" value="140" style="font-size:1.2rem;width:6ch">
+  <button id="bWahoo">Mit Wahoo verbinden</button>
+  <button id="bSend" disabled>Test-Workout an den BOLT senden</button>
+  <div>Redirect-Adresse: <code id="redirect"></code></div>
+</div>
 
 <h3>Protokoll</h3>
 <div id="log"></div>
@@ -152,6 +160,98 @@ document.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => {
 $('bErg').onclick = sendErg;
 $('bSim').onclick = sendSim;
 $('bStop').onclick = () => { mode = null; log('Steuerung beendet'); send([0x08, 0x01]); send([0x01]); setEnabled(false); };
+// ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
+const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
+const API = 'https://api.wahooligan.com';
+const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
+const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
+
+const store = {
+  get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch(e){ log('Speichern nicht möglich'); } },
+  del(k){ try { localStorage.removeItem(k); } catch(e){} }
+};
+const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const random = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
+
+async function request(path, options){
+  let res;
+  try { res = await fetch(API + path, options); }
+  catch(e){ throw new Error('Keine Antwort lesbar (' + e.message + '). Entweder kein Internet oder Wahoo blockiert den Browser-Zugriff (CORS). Schritt: ' + path); }
+  const text = await res.text();
+  if (!res.ok) throw new Error('Wahoo ' + res.status + ' bei ' + path + ': ' + text.slice(0,300));
+  return JSON.parse(text);
+}
+async function login(){
+  const verifier = random(), state = random();
+  store.set('verifier', verifier); store.set('state', state);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  location.assign(API + '/oauth/authorize?' + new URLSearchParams({
+    client_id: CLIENT_ID, redirect_uri: REDIRECT, scope: SCOPES, response_type: 'code',
+    code_challenge: b64url(hash), code_challenge_method: 'S256', state }));
+}
+async function token(params){
+  const t = await request('/oauth/token', { method:'POST', body: new URLSearchParams({ client_id: CLIENT_ID, code_verifier: store.get('verifier'), ...params }) });
+  store.set('access', t.access_token);
+  if (t.refresh_token) store.set('refresh', t.refresh_token);
+  store.set('expires', Date.now() + (t.expires_in || 7200) * 1000);
+}
+async function accessToken(){
+  if (Date.now() > Number(store.get('expires')) - 60000)
+    await token({ grant_type:'refresh_token', refresh_token: store.get('refresh') });
+  return store.get('access');
+}
+async function post(path, fields){
+  return request(path, { method:'POST', headers:{ Authorization:'Bearer ' + await accessToken() }, body: new URLSearchParams(fields) });
+}
+
+function testPlan(ftp){
+  const step = (name, sec, low, high) => ({ name, exit_trigger_type:'time', exit_trigger_value: sec, targets:[{ type:'ftp', low, high }] });
+  return {
+    header: { name:'Test-Workout 20 min', version:'1.0.0', workout_type_family:0, workout_type_location:1, ftp },
+    intervals: [
+      step('Einrollen', 300, 0.50, 0.60),
+      { name:'3 Intervalle', exit_trigger_type:'repeat', exit_trigger_value:2,
+        intervals:[ step('Belastung', 180, 0.85, 0.90), step('Erholung', 120, 0.50, 0.60) ] }
+    ]
+  };
+}
+async function sendWorkout(){
+  const ftp = Number($('ftp').value);
+  if (!(ftp >= 50 && ftp <= 500)) { log('Bitte einen FTP zwischen 50 und 500 eintragen'); return; }
+  $('bSend').disabled = true;
+  try {
+    const id = 'radtest-' + Date.now(), now = new Date().toISOString();
+    const json = JSON.stringify(testPlan(ftp));
+    const file = 'data:application/json;base64,' + btoa(unescape(encodeURIComponent(json)));
+    log('Sende Plan …');
+    const plan = await post('/v1/plans', { 'plan[file]':file, 'plan[filename]':'plan.json', 'plan[external_id]':id, 'plan[provider_updated_at]':now });
+    log('Trage Workout für heute ein …');
+    await post('/v1/workouts', { 'workout[name]':'Test-Workout 20 min', 'workout[workout_token]':id, 'workout[workout_type_id]':'0',
+      'workout[starts]':now, 'workout[minutes]':'20', 'workout[plan_id]':String(plan.id) });
+    log('Fertig. Jetzt den BOLT synchronisieren.');
+  } catch(e){ log(e.message); }
+  $('bSend').disabled = false;
+}
+async function initWahoo(){
+  $('redirect').textContent = REDIRECT;
+  $('ftp').value = store.get('ftp') || 140;
+  $('ftp').onchange = () => store.set('ftp', $('ftp').value);
+  $('bWahoo').onclick = login;
+  $('bSend').onclick = sendWorkout;
+  const q = new URLSearchParams(location.search);
+  if (q.has('error')) log('Wahoo-Anmeldung: ' + q.get('error') + ' ' + (q.get('error_description') || ''));
+  if (q.has('code')) {
+    history.replaceState(null, '', REDIRECT);
+    try {
+      if (q.get('state') !== store.get('state')) throw new Error('Anmeldung passt nicht zusammen, bitte erneut verbinden');
+      await token({ grant_type:'authorization_code', code: q.get('code'), redirect_uri: REDIRECT });
+      log('Mit Wahoo verbunden');
+    } catch(e){ log(e.message); }
+  }
+  if (store.get('refresh') || store.get('access')) { $('bSend').disabled = false; $('bWahoo').textContent = 'Wahoo neu verbinden'; }
+}
+initWahoo();
 </script>
 </body>
 </html>
