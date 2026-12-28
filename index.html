@@ -208,7 +208,7 @@ async function post(path, fields){
 function testPlan(ftp){
   const step = (name, sec, low, high) => ({ name, exit_trigger_type:'time', exit_trigger_value: sec, targets:[{ type:'ftp', low, high }] });
   return {
-    header: { name:'Test-Workout 20 min', version:'1.0.0', workout_type_family:0, workout_type_location:1, ftp },
+    header: { name:'Test-Workout 20 min', description:'Einrollen und 3 Intervalle', version:'1.0.0', workout_type_family:0, workout_type_location:1, ftp },
     intervals: [
       step('Einrollen', 300, 0.50, 0.60),
       { name:'3 Intervalle', exit_trigger_type:'repeat', exit_trigger_value:2,
