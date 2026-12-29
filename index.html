@@ -570,18 +570,18 @@ const num = x => x === null || x === undefined || x === '' ? null : Math.round(N
 async function syncWahoo(){
   const known = new Map((await allRides()).map(r => [r.id, r]));
   const res = await get('/v1/workouts?page=1&per_page=30');
-  let added = 0, lookups = 0, noFile = 0, empty = 0;
+  let added = 0, lookups = 0, noFile = 0, empty = 0, present = 0, future = 0, deferred = 0, stop = '';
   log('Wahoo meldet insgesamt ' + res.total + ' Einträge, geprüft werden ' + res.workouts.length + '.');
   for (const w of res.workouts){
     const id = 'wahoo-' + w.id, old = known.get(id);
-    if (old && old.data) continue;
-    if (new Date(w.starts) > new Date()) continue;
+    if (old && old.data) { present++; continue; }
+    if (new Date(w.starts) > new Date()) { future++; continue; }
     let sum = w.workout_summary || (old && old.wahoo);
     if (!sum){
-      if (lookups >= 12) continue;
+      if (lookups >= 12) { deferred++; continue; }
       lookups++;
       try { sum = await get('/v1/workouts/' + w.id + '/workout_summary'); }
-      catch(e){ if (/Wahoo 404/.test(e.message)) { empty++; continue; } log(e.message); break; }   // geplant, aber nie gefahren
+      catch(e){ if (/Wahoo 404/.test(e.message)) { empty++; continue; } log(e.message); stop = e.message; break; }   // geplant, aber nie gefahren
     }
     if (!sum || !sum.duration_active_accum) { empty++; continue; }
     let ride = { id, source:'wahoo', start:w.starts, name:w.name || sum.name || 'Fahrt', wahoo:sum, data:null,
@@ -598,8 +598,9 @@ async function syncWahoo(){
   }
   log('Wahoo: ' + added + ' neue Fahrten' + (noFile ? ', ' + noFile + ' davon ohne Messdaten' : ''));
   log(empty + ' Einträge ohne Fahrtdaten (z. B. nur geplant).');
-  $('histMsg').textContent = 'Wahoo meldet ' + res.total + ' Einträge, ' + empty + ' davon geprüft ohne Fahrtdaten. ' + added + ' neue Fahrten geladen.' + (noFile ? ' Bei ' + noFile + ' fehlen die Messdaten (siehe Protokoll).' : '') +
-    (lookups >= 12 ? ' Für ältere in 5 Minuten noch einmal tippen.' : '');
+  $('histMsg').textContent = 'Wahoo meldet ' + res.total + ' Einträge, geladen wurden ' + res.workouts.length + ' zum Prüfen. Neu: ' + added +
+    ', schon da: ' + present + ', in der Zukunft: ' + future + ', ohne Fahrtdaten: ' + empty + ', später: ' + deferred + ', ohne Messdaten: ' + noFile + '.' +
+    (stop ? ' ABBRUCH: ' + stop : '');
 }
 async function importFit(files){
   let ok = 0, bad = [];
