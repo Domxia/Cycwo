@@ -12,6 +12,7 @@
   input,select{font-size:1rem;padding:8px;background:#222;color:#eee;border:1px solid #444;border-radius:8px;color-scheme:dark}
   .card{background:#1f1f1f;border-radius:12px;padding:12px;margin:10px 0}
   .card.done{opacity:.55} .card.today{outline:2px solid #2563eb}
+  .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .muted{color:#999} .warn{color:#fbbf24}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
   .box{background:#1f1f1f;border-radius:12px;padding:10px;text-align:center}
@@ -25,6 +26,7 @@
 <nav>
   <button data-tab="plan">Plan</button>
   <button data-tab="train" class="alt">Training</button>
+  <button data-tab="hist" class="alt">Historie</button>
   <button data-tab="setup" class="alt">Geräte &amp; Einstellungen</button>
 </nav>
 
@@ -53,6 +55,16 @@
   <button id="bMoreInt" class="alt" disabled>Intensität +5 %</button>
   <span id="intensity"></span>
   <button id="bEnd" class="stop" disabled>Beenden</button>
+</section>
+
+<section id="tab-hist" hidden>
+  <div id="histList">
+    <div class="card"><b id="weekSum"></b><br><button id="bSync">Fahrten von Wahoo laden</button>
+      <label class="muted">FIT-Dateien importieren: <input id="fitFile" type="file" multiple></label>
+      <div id="histMsg" class="muted"></div></div>
+    <div id="rideList"></div>
+  </div>
+  <div id="rideDetail" hidden></div>
 </section>
 
 <section id="tab-setup" hidden>
@@ -341,7 +353,7 @@ const targetWatts = () => Math.round(stepWatts(run.steps[run.i]) * run.factor);
 
 function tab(name){
   document.querySelectorAll('[data-tab]').forEach(b => b.className = b.dataset.tab === name ? '' : 'alt');
-  ['plan','train','setup'].forEach(t => $('tab-' + t).hidden = t !== name);
+  ['plan','train','hist','setup'].forEach(t => $('tab-' + t).hidden = t !== name);
 }
 function select(e){
   if (run && run.samples.length){ alert('Es läuft noch ein Training. Bitte zuerst beenden.'); tab('train'); return; }
@@ -395,9 +407,11 @@ function finish(){
   const r = run; run = null; send([0x08, 0x01]);
   if (wake) { wake.release(); wake = null; }
   if (r.samples.length > 60){
-    store.set('ride:' + r.e.id + ':' + today(), JSON.stringify(r.samples));
+    const ride = appRide(r.samples, new Date(Date.now() - r.samples.length * 1000).toISOString(), r.title, r.e.id);
+    putRide(ride).then(renderHistory).catch(e => { log('Fahrt nicht gespeichert: ' + e.message); alert('Die Fahrt konnte nicht gespeichert werden.'); });
     const p = avg(r.samples.map(s => s[0])), h = avg(r.samples.map(s => s[1]));
-    r.e.status = 'done'; r.e.result = Math.round(r.samples.length/60) + ' min' + (p !== null ? ', Ø ' + p + ' W' : '') + (h !== null ? ', Ø Puls ' + h : '');
+    if (!r.e.repeat) r.e.status = 'done';
+    r.e.result = Math.round(r.samples.length/60) + ' min' + (p !== null ? ', Ø ' + p + ' W' : '') + (h !== null ? ', Ø Puls ' + h : '');
     savePlan();
     if (r.test){
       const value = Math.round(bestMinute(r.samples.map(s => s[0])) * 0.75);
@@ -430,9 +444,10 @@ window.addEventListener('beforeunload', e => { if (run && run.samples.length) e.
 $('bMore').onclick = () => { showAll = !showAll; render(); };
 
 // Sicherung ohne Anmeldedaten
-$('bExport').onclick = () => {
+$('bExport').onclick = async () => {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k === 'plan' || k === 'ftp' || k.startsWith('ride:')) data[k] = localStorage.getItem(k); }
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k === 'plan' || k === 'ftp') data[k] = localStorage.getItem(k); }
+  data.rides = await allRides();
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' }));
   a.download = 'radtraining-sicherung-' + today() + '.json'; a.click();
 };
@@ -440,9 +455,215 @@ $('bImport').onchange = async ev => {
   try {
     const data = JSON.parse(await ev.target.files[0].text());
     Object.entries(data).forEach(([k,v]) => { if (k === 'plan' || k === 'ftp' || k.startsWith('ride:')) store.set(k, v); });
+    for (const r of data.rides || []) await putRide(r);
     location.reload();
   } catch(e){ log('Sicherung nicht lesbar: ' + e.message); }
 };
+
+
+// ---------- Fahrtenhistorie ----------
+let dbp;
+function db(){
+  return dbp || (dbp = new Promise((ok, no) => { const r = indexedDB.open('radtraining', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('rides', { keyPath:'id' });
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+}
+async function dbDo(mode, fn){
+  const tx = (await db()).transaction('rides', mode), req = fn(tx.objectStore('rides'));
+  return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => no(tx.error); });
+}
+const putRide = r => dbDo('readwrite', s => s.put(r));
+const allRides = () => dbDo('readonly', s => s.getAll());
+const getRide = id => dbDo('readonly', s => s.get(id));
+const delRide = id => dbDo('readwrite', s => s.delete(id));
+
+const maxOf = a => a.reduce((m, x) => x !== null && x > m ? x : m, 0);
+// Normalisierte Leistung: 30-s-Mittel, 4. Potenz
+function normPower(p){
+  if (p.length < 30) return avg(p);
+  let sum = 0, acc = 0, n = 0;
+  for (let i = 0; i < p.length; i++){ sum += p[i] || 0; if (i >= 30) sum -= p[i-30] || 0; if (i >= 29){ acc += (sum/30) ** 4; n++; } }
+  return Math.round((acc / n) ** .25);
+}
+// d: Listen je Messpunkt: s (Sekunde), p, h, c, lat, lon, alt, dist
+function summarize(d, ftpValue){
+  let moving = 0; for (let i = 0; i < d.s.length; i++){ const gap = i ? d.s[i] - d.s[i-1] : 1; moving += gap > 10 ? 1 : gap; }
+  const hasPower = d.p.some(x => x !== null);
+  const np = hasPower ? normPower(d.p) : null;
+  let climb = 0, ref = null;
+  d.alt.forEach(a => { if (a === null) return; if (ref === null || a < ref) ref = a; else if (a - ref >= 3){ climb += a - ref; ref = a; } });
+  const dist = maxOf(d.dist);
+  return { dur:moving, pAvg:avg(d.p), np, hAvg:avg(d.h), hMax:maxOf(d.h) || null, cAvg:avg(d.c.filter(x => x > 0)),
+    dist: dist ? Math.round(dist / 100) / 10 : null, climb: d.alt.some(a => a !== null) ? Math.round(climb) : null,
+    load: np ? Math.round(moving * np * np / (ftpValue * ftpValue * 36)) : null };
+}
+const emptyData = () => ({ s:[], p:[], h:[], c:[], lat:[], lon:[], alt:[], dist:[] });
+function appRide(samples, start, name, eventId){
+  const d = emptyData();
+  samples.forEach(([p,h,c], i) => { d.s.push(i); d.p.push(p); d.h.push(h); d.c.push(c); d.lat.push(null); d.lon.push(null); d.alt.push(null); d.dist.push(null); });
+  return { id:'app-' + start, source:'app', start, name, eventId, data:d, summary:summarize(d, ftp()) };
+}
+// Aufzeichnungen der ersten Version übernehmen
+async function migrate(){
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k.startsWith('ride:')) keys.push(k); }
+  for (const k of keys){
+    const [, eventId, ...rest] = k.split(':'); let start = rest.join(':');
+    if (start.length === 10) start = day(start).toISOString();
+    const e = plan.find(x => x.id === eventId);
+    await putRide(appRide(JSON.parse(localStorage.getItem(k)), start, e ? definition(e).title : 'Indoor-Training', eventId));
+    store.del(k);
+  }
+}
+
+// FIT-Datei lesen (nur die Messpunkte, Nachricht 20)
+function parseFit(buf){
+  const v = new DataView(buf);
+  if (buf.byteLength < 14 || String.fromCharCode(v.getUint8(8), v.getUint8(9), v.getUint8(10), v.getUint8(11)) !== '.FIT') throw new Error('Keine FIT-Datei');
+  const head = v.getUint8(0), end = Math.min(buf.byteLength, head + v.getUint32(4, true));
+  const defs = {}, d = emptyData(); let pos = head, t0 = null, lastTs = 0;
+  while (pos < end){
+    const h = v.getUint8(pos++);
+    if (!(h & 0x80) && (h & 0x40)){
+      const little = v.getUint8(pos+1) === 0, global = v.getUint16(pos+2, little), n = v.getUint8(pos+4); pos += 5;
+      const fields = []; let dev = 0;
+      for (let i = 0; i < n; i++, pos += 3) fields.push([v.getUint8(pos), v.getUint8(pos+1)]);
+      if (h & 0x20){ const m = v.getUint8(pos++); for (let i = 0; i < m; i++, pos += 3) dev += v.getUint8(pos+1); }
+      defs[h & 15] = { little, global, fields, dev };
+      continue;
+    }
+    const def = defs[h & 0x80 ? (h >> 5) & 3 : h & 15];
+    if (!def) throw new Error('FIT-Datei beschädigt');
+    const f = {};
+    for (const [num, size] of def.fields){
+      const signed = def.global === 20 && (num === 0 || num === 1);
+      if (size === 1){ const x = v.getUint8(pos); if (x !== 0xFF) f[num] = x; }
+      else if (size === 2){ const x = v.getUint16(pos, def.little); if (x !== 0xFFFF) f[num] = x; }
+      else if (size === 4){ const x = signed ? v.getInt32(pos, def.little) : v.getUint32(pos, def.little); if (x !== (signed ? 0x7FFFFFFF : 0xFFFFFFFF)) f[num] = x; }
+      pos += size;
+    }
+    pos += def.dev;
+    let ts = f[253];
+    if (h & 0x80){ const off = h & 31; ts = (lastTs & ~31) + off; if (off < (lastTs & 31)) ts += 32; }
+    if (ts !== undefined) lastTs = ts;
+    if (def.global !== 20 || ts === undefined) continue;
+    if (t0 === null) t0 = ts;
+    const get = (k, fn) => f[k] === undefined ? null : fn(f[k]), deg = x => x * (180 / 2**31);
+    d.s.push(ts - t0); d.p.push(get(7, x => x)); d.h.push(get(3, x => x)); d.c.push(get(4, x => x));
+    d.lat.push(get(0, deg)); d.lon.push(get(1, deg));
+    d.alt.push(f[78] !== undefined ? f[78]/5 - 500 : get(2, x => x/5 - 500));
+    d.dist.push(get(5, x => x/100));
+  }
+  if (!d.s.length) throw new Error('Keine Messpunkte in der Datei');
+  return { start: new Date((t0 + 631065600) * 1000).toISOString(), data:d };
+}
+
+async function get(path){ return request(path, { headers:{ Authorization:'Bearer ' + await accessToken() } }); }
+const num = x => x === null || x === undefined || x === '' ? null : Math.round(Number(x));
+async function syncWahoo(){
+  const known = new Map((await allRides()).map(r => [r.id, r]));
+  const res = await get('/v1/workouts?page=1&per_page=30');
+  let added = 0, lookups = 0, noFile = 0;
+  for (const w of res.workouts){
+    const id = 'wahoo-' + w.id, old = known.get(id);
+    if (old && old.data) continue;
+    if (new Date(w.starts) > new Date()) continue;
+    let sum = w.workout_summary || (old && old.wahoo);
+    if (!sum){
+      if (lookups >= 12) continue;
+      lookups++;
+      try { sum = await get('/v1/workouts/' + w.id + '/workout_summary'); }
+      catch(e){ if (/Wahoo 404/.test(e.message)) continue; log(e.message); break; }   // geplant, aber nie gefahren
+    }
+    if (!sum || !sum.duration_active_accum) continue;
+    let ride = { id, source:'wahoo', start:w.starts, name:w.name || sum.name || 'Fahrt', wahoo:sum, data:null,
+      summary:{ dur:num(sum.duration_active_accum), pAvg:num(sum.power_avg), np:num(sum.power_bike_np_last), hAvg:num(sum.heart_rate_avg), hMax:null,
+        cAvg:num(sum.cadence_avg), dist: sum.distance_accum ? Math.round(Number(sum.distance_accum)/100)/10 : null, climb:num(sum.ascent_accum), load:num(sum.power_bike_tss_last) } };
+    if (sum.file && sum.file.url){
+      try {
+        const file = await fetch(sum.file.url); if (!file.ok) throw new Error('Status ' + file.status);
+        const fit = parseFit(await file.arrayBuffer());
+        ride.data = fit.data; ride.summary = summarize(fit.data, ftp());
+      } catch(e){ noFile++; log('Messdaten von "' + ride.name + '" nicht geladen: ' + e.message); }
+    }
+    await putRide(ride); if (!old) added++;
+  }
+  log('Wahoo: ' + added + ' neue Fahrten' + (noFile ? ', ' + noFile + ' davon ohne Messdaten' : ''));
+  $('histMsg').textContent = added + ' neue Fahrten geladen.' + (noFile ? ' Bei ' + noFile + ' fehlen die Messdaten (siehe Protokoll).' : '') +
+    (lookups >= 12 ? ' Für ältere in 5 Minuten noch einmal tippen.' : '');
+}
+async function importFit(files){
+  let ok = 0, bad = [];
+  for (const file of files){
+    try {
+      const fit = parseFit(await file.arrayBuffer());
+      const same = (await allRides()).find(r => Math.abs(new Date(r.start) - new Date(fit.start)) < 120000);
+      const ride = same ? { ...same, data:fit.data } : { id:'file-' + fit.start, source:'file', start:fit.start, name:file.name.replace(/\.fit$/i, ''), data:fit.data };
+      ride.summary = summarize(fit.data, ftp()); await putRide(ride); ok++;
+    } catch(e){ bad.push(file.name + ': ' + e.message); }
+  }
+  $('histMsg').textContent = ok + ' Datei(en) importiert. ' + bad.join(', ');
+  await renderHistory();
+}
+
+const hms = s => s === null ? '–' : (s >= 3600 ? Math.floor(s/3600) + ' h ' : '') + Math.round(s % 3600 / 60) + ' min';
+const dateText = iso8601 => new Date(iso8601).toLocaleDateString('de-DE', { weekday:'short', day:'2-digit', month:'2-digit', year:'numeric' });
+const de = x => x.toLocaleString('de-DE');
+async function renderHistory(){
+  const rides = (await allRides()).sort((a,b) => b.start.localeCompare(a.start));
+  const monday = d => { const x = new Date(d); x.setHours(0,0,0,0); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x.getTime(); };
+  const week = rides.filter(r => monday(r.start) === monday(new Date()));
+  const total = k => week.reduce((a,r) => a + (r.summary[k] || 0), 0);
+  $('weekSum').textContent = 'Diese Woche: ' + week.length + ' Fahrten, ' + hms(total('dur')) + ', ' + de(Math.round(total('dist'))) + ' km, Belastung ' + total('load');
+  const list = $('rideList'); list.textContent = '';
+  if (!rides.length) list.append(el('div', 'Noch keine Fahrten gespeichert.', 'card'));
+  rides.forEach(r => {
+    const s = r.summary, c = el('div', null, 'card click');
+    c.append(el('b', dateText(r.start) + ' · ' + r.name), el('span', '  ' + ({app:'drinnen', wahoo:'Wahoo', file:'Datei'})[r.source], 'muted'));
+    c.append(el('div', [hms(s.dur), s.dist !== null && de(s.dist) + ' km', s.pAvg !== null && 'Ø ' + s.pAvg + ' W', s.hAvg !== null && 'Ø Puls ' + s.hAvg, s.load !== null && 'Belastung ' + s.load].filter(Boolean).join(' · '), 'muted'));
+    c.onclick = () => showRide(r.id); list.append(c);
+  });
+}
+function chart(title, x, y, color, unit){
+  if (!y.some(v => v !== null)) return '';
+  const n = Math.min(600, y.length), size = y.length / n, pts = [];
+  for (let i = 0; i < n; i++){
+    const part = y.slice(Math.floor(i*size), Math.floor((i+1)*size)), v = part.filter(a => a !== null);
+    if (v.length) pts.push([x[Math.floor(i*size)], v.reduce((a,b) => a+b, 0) / v.length]);
+  }
+  const lo = Math.min(0, ...pts.map(p => p[1])), hi = Math.max(1, ...pts.map(p => p[1])), xmax = x[x.length-1] || 1;
+  const line = pts.map(([a,b]) => (a / xmax * 1000).toFixed(1) + ',' + (100 - (b - lo) / (hi - lo) * 95).toFixed(1)).join(' ');
+  return '<div class="card">' + title + ' <span class="muted">max. ' + Math.round(hi) + ' ' + unit + '</span><svg viewBox="0 0 1000 100" preserveAspectRatio="none" class="line">' +
+    '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div>';
+}
+function track(d){
+  const pts = []; d.lat.forEach((a, i) => { if (a !== null && d.lon[i] !== null) pts.push([a, d.lon[i]]); });
+  if (pts.length < 2) return '';
+  const k = Math.cos(pts[0][0] * Math.PI / 180), xs = pts.map(p => p[1] * k), ys = pts.map(p => p[0]);
+  const x0 = xs.reduce((a,b) => Math.min(a,b)), x1 = xs.reduce((a,b) => Math.max(a,b)), y0 = ys.reduce((a,b) => Math.min(a,b)), y1 = ys.reduce((a,b) => Math.max(a,b));
+  const sc = 380 / Math.max(x1 - x0, y1 - y0, 1e-6), step = Math.max(1, Math.floor(pts.length / 1500));
+  const line = pts.filter((_, i) => i % step === 0).map((p, i) => ((p[1]*k - x0) * sc + 10).toFixed(1) + ',' + ((y1 - p[0]) * sc + 10).toFixed(1)).join(' ');
+  return '<div class="card">Strecke<svg viewBox="0 0 ' + ((x1-x0)*sc + 20) + ' ' + ((y1-y0)*sc + 20) + '" class="map"><polyline points="' + line + '" fill="none" stroke="#16a34a" stroke-width="3"/></svg></div>';
+}
+async function showRide(id){
+  const r = await getRide(id), s = r.summary, box = $('rideDetail');
+  $('histList').hidden = true; box.hidden = false; box.textContent = '';
+  box.append(button2('← zurück', () => { box.hidden = true; $('histList').hidden = false; }, 'alt'));
+  box.append(el('h2', r.name), el('div', dateText(r.start), 'muted'));
+  const grid = el('div', null, 'grid');
+  [['Dauer', hms(s.dur)], ['Strecke (km)', s.dist], ['Höhenmeter', s.climb], ['Ø Leistung (W)', s.pAvg], ['Normalisiert (W)', s.np], ['Ø Puls', s.hAvg], ['Max. Puls', s.hMax], ['Ø Trittfrequenz', s.cAvg], ['Belastung', s.load]]
+    .filter(([, v]) => v !== null).forEach(([k, v]) => { const b = el('div', k, 'box'); b.append(el('div', typeof v === 'number' ? de(v) : v, 'mid')); grid.append(b); });
+  box.append(grid);
+  if (r.data){
+    const d = r.data, g = el('div');
+    g.innerHTML = track(d) + chart('Höhe', d.s, d.alt, '#a3a3a3', 'm') + chart('Leistung', d.s, d.p, '#60a5fa', 'W') + chart('Puls', d.s, d.h, '#f87171', 'Schläge') + chart('Trittfrequenz', d.s, d.c, '#fbbf24', 'U/min');
+    box.append(g);
+  } else box.append(el('div', 'Für diese Fahrt liegen nur Durchschnittswerte vor. Du kannst die FIT-Datei importieren.', 'card muted'));
+  const e = r.eventId && plan.find(x => x.id === r.eventId);
+  if (e) box.append(button2('▶ Erneut fahren', () => select({ ...e, repeat:true }), ''));
+  box.append(button2('Fahrt löschen', async () => { if (!confirm('Diese Fahrt endgültig löschen?')) return; await delRide(r.id); box.hidden = true; $('histList').hidden = false; await renderHistory(); }, 'stop'));
+}
+function button2(label, fn, cls){ const b = el('button', label, cls); b.onclick = fn; return b; }
 
 async function init(){
   $('redirect').textContent = REDIRECT;
@@ -450,6 +671,11 @@ async function init(){
   $('ftp').onchange = () => setFtp(Number($('ftp').value));
   $('bWahoo').onclick = login;
   loadPlan(); render();
+  $('bSync').onclick = async () => { const b = $('bSync'); b.disabled = true; $('histMsg').textContent = 'Lade …';
+    try { await syncWahoo(); await renderHistory(); } catch(e){ log(e.message); $('histMsg').textContent = e.message; } b.disabled = false; };
+  $('fitFile').onchange = async ev => { await importFit([...ev.target.files]); ev.target.value = ''; };
+  try { await migrate(); await renderHistory(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }
+  catch(e){ log('Historie nicht verfügbar: ' + e.message); }
   const q = new URLSearchParams(location.search);
   if (q.has('error')) log('Wahoo-Anmeldung: ' + q.get('error'));
   if (q.has('code')){
