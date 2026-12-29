@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rad-Training</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
+  #map{height:420px;border-radius:12px;margin:10px 0} .row{padding:8px 0;border-top:1px solid #333;cursor:pointer} .good{color:#4ade80}
   body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0 auto;padding:12px;max-width:1100px}
   nav{display:flex;gap:6px;flex-wrap:wrap}
   button{font-size:1rem;padding:11px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;margin:3px;cursor:pointer}
@@ -24,13 +27,16 @@
 </head>
 <body>
 <nav>
-  <button data-tab="plan">Plan</button>
-  <button data-tab="train" class="alt">Training</button>
+  <button data-tab="home">Start</button>
+  <button data-tab="plan" class="alt">Plan</button>
   <button data-tab="hist" class="alt">Historie</button>
-  <button data-tab="setup" class="alt">Geräte &amp; Einstellungen</button>
+  <button data-tab="setup" class="alt">Einstellungen</button>
+  <button data-tab="train" class="alt">Training</button>
 </nav>
 
-<section id="tab-plan">
+<section id="tab-home"><div id="home"></div></section>
+
+<section id="tab-plan" hidden>
   <div id="banner"></div>
   <div id="list"></div>
   <button id="bMore" class="alt">Ganzen Plan zeigen</button>
@@ -60,7 +66,7 @@
 <section id="tab-hist" hidden>
   <div id="histList">
     <div class="card"><b id="weekSum"></b><br><button id="bSync">Fahrten von Wahoo laden</button>
-      <label class="muted">FIT-Dateien importieren: <input id="fitFile" type="file" multiple></label>
+      <label class="muted">FIT- oder GPX-Dateien importieren: <input id="fitFile" type="file" multiple></label>
       <div id="histMsg" class="muted"></div></div>
     <div id="rideList"></div>
   </div>
@@ -353,7 +359,8 @@ const targetWatts = () => Math.round(stepWatts(run.steps[run.i]) * run.factor);
 
 function tab(name){
   document.querySelectorAll('[data-tab]').forEach(b => b.className = b.dataset.tab === name ? '' : 'alt');
-  ['plan','train','hist','setup'].forEach(t => $('tab-' + t).hidden = t !== name);
+  ['home','plan','train','hist','setup'].forEach(t => $('tab-' + t).hidden = t !== name);
+  if (name === 'home') renderHome();
 }
 function select(e){
   if (run && run.samples.length){ alert('Es läuft noch ein Training. Bitte zuerst beenden.'); tab('train'); return; }
@@ -446,7 +453,7 @@ $('bMore').onclick = () => { showAll = !showAll; render(); };
 // Sicherung ohne Anmeldedaten
 $('bExport').onclick = async () => {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k === 'plan' || k === 'ftp') data[k] = localStorage.getItem(k); }
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k === 'plan' || k === 'ftp' || k === 'goal') data[k] = localStorage.getItem(k); }
   data.rides = await allRides();
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' }));
   a.download = 'radtraining-sicherung-' + today() + '.json'; a.click();
@@ -454,7 +461,7 @@ $('bExport').onclick = async () => {
 $('bImport').onchange = async ev => {
   try {
     const data = JSON.parse(await ev.target.files[0].text());
-    Object.entries(data).forEach(([k,v]) => { if (k === 'plan' || k === 'ftp' || k.startsWith('ride:')) store.set(k, v); });
+    Object.entries(data).forEach(([k,v]) => { if (k === 'plan' || k === 'ftp' || k === 'goal' || k.startsWith('ride:')) store.set(k, v); });
     for (const r of data.rides || []) await putRide(r);
     location.reload();
   } catch(e){ log('Sicherung nicht lesbar: ' + e.message); }
@@ -563,7 +570,8 @@ const num = x => x === null || x === undefined || x === '' ? null : Math.round(N
 async function syncWahoo(){
   const known = new Map((await allRides()).map(r => [r.id, r]));
   const res = await get('/v1/workouts?page=1&per_page=30');
-  let added = 0, lookups = 0, noFile = 0;
+  let added = 0, lookups = 0, noFile = 0, empty = 0;
+  log('Wahoo meldet insgesamt ' + res.total + ' Einträge, geprüft werden ' + res.workouts.length + '.');
   for (const w of res.workouts){
     const id = 'wahoo-' + w.id, old = known.get(id);
     if (old && old.data) continue;
@@ -573,9 +581,9 @@ async function syncWahoo(){
       if (lookups >= 12) continue;
       lookups++;
       try { sum = await get('/v1/workouts/' + w.id + '/workout_summary'); }
-      catch(e){ if (/Wahoo 404/.test(e.message)) continue; log(e.message); break; }   // geplant, aber nie gefahren
+      catch(e){ if (/Wahoo 404/.test(e.message)) { empty++; continue; } log(e.message); break; }   // geplant, aber nie gefahren
     }
-    if (!sum || !sum.duration_active_accum) continue;
+    if (!sum || !sum.duration_active_accum) { empty++; continue; }
     let ride = { id, source:'wahoo', start:w.starts, name:w.name || sum.name || 'Fahrt', wahoo:sum, data:null,
       summary:{ dur:num(sum.duration_active_accum), pAvg:num(sum.power_avg), np:num(sum.power_bike_np_last), hAvg:num(sum.heart_rate_avg), hMax:null,
         cAvg:num(sum.cadence_avg), dist: sum.distance_accum ? Math.round(Number(sum.distance_accum)/100)/10 : null, climb:num(sum.ascent_accum), load:num(sum.power_bike_tss_last) } };
@@ -589,16 +597,17 @@ async function syncWahoo(){
     await putRide(ride); if (!old) added++;
   }
   log('Wahoo: ' + added + ' neue Fahrten' + (noFile ? ', ' + noFile + ' davon ohne Messdaten' : ''));
-  $('histMsg').textContent = added + ' neue Fahrten geladen.' + (noFile ? ' Bei ' + noFile + ' fehlen die Messdaten (siehe Protokoll).' : '') +
+  log(empty + ' Einträge ohne Fahrtdaten (z. B. nur geplant).');
+  $('histMsg').textContent = 'Wahoo meldet ' + res.total + ' Einträge, ' + empty + ' davon geprüft ohne Fahrtdaten. ' + added + ' neue Fahrten geladen.' + (noFile ? ' Bei ' + noFile + ' fehlen die Messdaten (siehe Protokoll).' : '') +
     (lookups >= 12 ? ' Für ältere in 5 Minuten noch einmal tippen.' : '');
 }
 async function importFit(files){
   let ok = 0, bad = [];
   for (const file of files){
     try {
-      const fit = parseFit(await file.arrayBuffer());
+      const fit = /\.gpx$/i.test(file.name) ? parseGpx(await file.text()) : parseFit(await file.arrayBuffer());
       const same = (await allRides()).find(r => Math.abs(new Date(r.start) - new Date(fit.start)) < 120000);
-      const ride = same ? { ...same, data:fit.data } : { id:'file-' + fit.start, source:'file', start:fit.start, name:file.name.replace(/\.fit$/i, ''), data:fit.data };
+      const ride = same ? { ...same, data:fit.data } : { id:'file-' + fit.start, source:'file', start:fit.start, name:file.name.replace(/\.(fit|gpx)$/i, ''), data:fit.data };
       ride.summary = summarize(fit.data, ftp()); await putRide(ride); ok++;
     } catch(e){ bad.push(file.name + ': ' + e.message); }
   }
@@ -656,14 +665,114 @@ async function showRide(id){
   box.append(grid);
   if (r.data){
     const d = r.data, g = el('div');
-    g.innerHTML = track(d) + chart('Höhe', d.s, d.alt, '#a3a3a3', 'm') + chart('Leistung', d.s, d.p, '#60a5fa', 'W') + chart('Puls', d.s, d.h, '#f87171', 'Schläge') + chart('Trittfrequenz', d.s, d.c, '#fbbf24', 'U/min');
+    const hasMap = d.lat.some(a => a !== null);
+    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Höhe', d.s, d.alt, '#a3a3a3', 'm') + chart('Leistung', d.s, d.p, '#60a5fa', 'W') + chart('Puls', d.s, d.h, '#f87171', 'Schläge') + chart('Trittfrequenz', d.s, d.c, '#fbbf24', 'U/min');
     box.append(g);
+    if (hasMap) drawMap(g.querySelector('#map'), d);
   } else box.append(el('div', 'Für diese Fahrt liegen nur Durchschnittswerte vor. Du kannst die FIT-Datei importieren.', 'card muted'));
   const e = r.eventId && plan.find(x => x.id === r.eventId);
   if (e) box.append(button2('▶ Erneut fahren', () => select({ ...e, repeat:true }), ''));
   box.append(button2('Fahrt löschen', async () => { if (!confirm('Diese Fahrt endgültig löschen?')) return; await delRide(r.id); box.hidden = true; $('histList').hidden = false; await renderHistory(); }, 'stop'));
 }
 function button2(label, fn, cls){ const b = el('button', label, cls); b.onclick = fn; return b; }
+
+
+// ---------- GPX ----------
+function parseGpx(text){
+  const x = new DOMParser().parseFromString(text, 'application/xml');
+  const pts = [...x.getElementsByTagName('trkpt')];
+  if (!pts.length || x.getElementsByTagName('parsererror').length) throw new Error('keine aufgezeichnete Spur gefunden');
+  const val = (p, names) => { for (const n of p.getElementsByTagName('*')) if (names.includes(n.localName)) return Number(n.textContent); return null; };
+  const d = emptyData(); let t0 = null, dist = 0, last = null;
+  for (const p of pts){
+    const tm = p.getElementsByTagName('time')[0];
+    if (!tm) continue;
+    const t = Date.parse(tm.textContent); if (t0 === null) t0 = t;
+    const lat = Number(p.getAttribute('lat')), lon = Number(p.getAttribute('lon')), rad = Math.PI / 180;
+    if (last){ const a = Math.sin((lat - last[0]) * rad / 2) ** 2 + Math.cos(lat*rad) * Math.cos(last[0]*rad) * Math.sin((lon - last[1]) * rad / 2) ** 2; dist += 12742000 * Math.asin(Math.sqrt(a)); }
+    last = [lat, lon];
+    d.s.push(Math.round((t - t0) / 1000)); d.lat.push(lat); d.lon.push(lon); d.dist.push(dist);
+    d.alt.push(val(p, ['ele'])); d.h.push(val(p, ['hr'])); d.c.push(val(p, ['cad', 'cadence'])); d.p.push(val(p, ['power', 'PowerInWatts']));
+  }
+  if (!d.s.length) throw new Error('ohne Zeitangaben, also eine geplante Route und keine Fahrt (Routen kommen mit dem Streckenfahren)');
+  return { start: new Date(t0).toISOString(), data:d };
+}
+
+// ---------- Karte ----------
+let map = null;
+function drawMap(node, d){
+  const pts = []; d.lat.forEach((a, i) => { if (a !== null && d.lon[i] !== null) pts.push([a, d.lon[i]]); });
+  if (map){ map.remove(); map = null; }
+  if (pts.length < 2 || !window.L) return;
+  map = L.map(node);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, referrerPolicy:'strict-origin-when-cross-origin', attribution:'© OpenStreetMap-Mitwirkende' }).addTo(map);
+  const line = L.polyline(pts, { color:'#e11d48', weight:4 }).addTo(map);
+  map.fitBounds(line.getBounds(), { padding:[20,20] });
+}
+
+// ---------- Startseite ----------
+const goalDefault = { name:'Gardasee-Umrundung', km:140, date:'' };
+function goal(){ try { return { ...goalDefault, ...JSON.parse(store.get('goal')) }; } catch(e){ return goalDefault; } }
+// Fitness (42 Tage) und Ermüdung (7 Tage) als gleitende Mittel der Belastung
+function fitness(rides){
+  if (!rides.length) return null;
+  const perDay = {}; rides.forEach(r => { const k = iso(new Date(r.start)); perDay[k] = (perDay[k] || 0) + (r.summary.load || r.summary.dur / 3600 * 45); });
+  const first = Object.keys(perDay).sort()[0]; let ctl = 0, atl = 0, days = 0;
+  for (let k = first; k <= today(); k = addDays(k, 1), days++){ const l = perDay[k] || 0; ctl += (l - ctl) / 42; atl += (l - atl) / 7; }
+  return { ctl:Math.round(ctl), atl:Math.round(atl), days };
+}
+function outlook(g, longest){
+  const need = g.km / 22 * .75;   // Stunden für die längste Vorbereitungsfahrt
+  const text = 'Vor der Tour solltest du etwa ' + de(Math.round(need*2)/2) + ' Stunden am Stück gefahren sein. ';
+  if (!g.date) return [text + 'Trag einen Termin ein, dann schätze ich, ob du in der Zeit liegst.', ''];
+  const weeks = (day(g.date) - day(today())) / 6048e5;
+  if (weeks < 0) return ['Der Termin liegt in der Vergangenheit.', 'warn'];
+  if (!longest) return [text + 'Noch ' + Math.floor(weeks) + ' Wochen. Für eine Einschätzung fehlt eine Fahrt aus den letzten 6 Wochen.', ''];
+  if (longest >= need) return [text + 'Das hast du schon geschafft. 👍', 'good'];
+  if (weeks <= 2) return [text + 'Bis zum Termin ist das kaum noch aufzubauen.', 'warn'];
+  const rate = (need / longest) ** (1 / (weeks - 2)) - 1;
+  const pct = Math.max(1, Math.round(rate * 100));
+  return [text + 'Dafür müsste deine lange Fahrt um rund ' + pct + ' % pro Woche wachsen. ' +
+    (rate <= .08 ? 'Du liegst gut in der Zeit.' : rate <= .12 ? 'Das ist machbar, aber knapp.' : 'Das ist zu steil. Plane mehr Zeit oder eine Etappe ein.'), rate <= .08 ? 'good' : 'warn'];
+}
+async function renderHome(){
+  let rides = [];
+  try { rides = (await allRides()).sort((a,b) => b.start.localeCompare(a.start)); } catch(e){ log(e.message); }
+  const box = $('home'); box.textContent = '';
+  const card = (title, ...lines) => { const c = el('div', null, 'card'); c.append(el('b', title)); lines.forEach(([t, cls]) => c.append(el('div', t, cls || ''))); box.append(c); return c; };
+  const since = n => rides.filter(r => -daysAhead(iso(new Date(r.start))) <= n);
+
+  const f = fitness(rides), lines = [['FTP: ' + ftp() + ' W']];
+  if (f){
+    const form = f.ctl - f.atl;
+    lines.push(['Fitness ' + f.ctl + ' · Ermüdung ' + f.atl + ' · Form ' + (form > 0 ? '+' : '') + form]);
+    lines.push([f.days < 42 ? 'Die Werte sind noch nicht aussagekräftig: erst ' + f.days + ' Tage Daten, sinnvoll ab etwa 6 Wochen.' : form < -20 ? 'Du bist stark ermüdet, plane Erholung ein.' : form > 5 ? 'Du bist gut erholt.' : 'Belastung und Erholung sind im normalen Bereich.', 'muted']);
+  } else lines.push(['Noch keine Fahrten gespeichert.', 'muted']);
+  card('Deine Fitness', ...lines);
+
+  const g = goal(), longest = since(42).reduce((m, r) => Math.max(m, r.summary.dur / 3600), 0);
+  const due = plan.filter(e => ['a','b','long'].includes(e.type) && daysAhead(e.date) < 0 && daysAhead(e.date) >= -28);
+  const o = outlook(g, longest);
+  const c = card('Ziel: ' + g.name + ' (' + g.km + ' km)' + (g.date ? ' am ' + day(g.date).toLocaleDateString('de-DE') : ''), o,
+    ['Längste Fahrt in 6 Wochen: ' + (longest ? hms(Math.round(longest*3600)) : '–')],
+    ['Plan, letzte 4 Wochen: ' + (due.length ? due.filter(e => e.status === 'done').length + ' von ' + due.length + ' Radeinheiten erledigt' : 'noch keine Einheit fällig')],
+    ['Grobe Faustregel, gerechnet mit 22 km/h. Der jetzige 8-Wochen-Plan endet bei 150 Minuten und muss danach verlängert werden.', 'muted']);
+  const edit = el('div'), name = el('input'), km = el('input'), date = el('input');
+  name.value = g.name; km.type = 'number'; km.value = g.km; km.style.width = '7ch'; date.type = 'date'; date.value = g.date;
+  edit.append(name, ' ', km, ' km ', date, button2('Ziel speichern', () => { store.set('goal', JSON.stringify({ name:name.value || g.name, km:Number(km.value) || g.km, date:date.value })); renderHome(); }, 'alt'));
+  const det = el('details'); det.append(el('summary', 'Ziel ändern', 'muted'), edit); c.append(det);
+
+  const next = plan.filter(e => e.status === 'open' && daysAhead(e.date) >= 0).sort((a,b) => a.date.localeCompare(b.date))[0];
+  if (next) card('Als Nächstes', [day(next.date).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'2-digit' }) + ': ' + definition(next).title])
+    .append(button2('Zum Plan', () => tab('plan'), ''));
+
+  const acts = rides.map(r => ({ when:r.start, text:r.name + ' · ' + hms(r.summary.dur) + (r.summary.dist !== null ? ' · ' + de(r.summary.dist) + ' km' : ''), id:r.id }))
+    .concat(plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength')).map(e => ({ when:day(e.date).toISOString(), text:definition(e).title })))
+    .sort((a,b) => b.when.localeCompare(a.when)).slice(0, 3);
+  const last = card('Letzte Aktivitäten');
+  if (!acts.length) last.append(el('div', 'Noch nichts erfasst.', 'muted'));
+  acts.forEach(a => { const row = el('div', dateText(a.when) + ' · ' + a.text, 'row'); if (a.id) row.onclick = () => { tab('hist'); showRide(a.id); }; last.append(row); });
+}
 
 async function init(){
   $('redirect').textContent = REDIRECT;
@@ -676,6 +785,7 @@ async function init(){
   $('fitFile').onchange = async ev => { await importFit([...ev.target.files]); ev.target.value = ''; };
   try { await migrate(); await renderHistory(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }
   catch(e){ log('Historie nicht verfügbar: ' + e.message); }
+  await renderHome();
   const q = new URLSearchParams(location.search);
   if (q.has('error')) log('Wahoo-Anmeldung: ' + q.get('error'));
   if (q.has('code')){
