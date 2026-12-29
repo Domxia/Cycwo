@@ -567,40 +567,57 @@ function parseFit(buf){
 
 async function get(path){ return request(path, { headers:{ Authorization:'Bearer ' + await accessToken() } }); }
 const num = x => x === null || x === undefined || x === '' ? null : Math.round(Number(x));
+// Ein Durchlauf: höchstens 20 Anfragen (Sandbox erlaubt 25 in 5 Minuten)
 async function syncWahoo(){
   const known = new Map((await allRides()).map(r => [r.id, r]));
-  const res = await get('/v1/workouts?page=1&per_page=30');
-  let added = 0, lookups = 0, noFile = 0, empty = 0, present = 0, future = 0, deferred = 0, stop = '';
-  log('Wahoo meldet insgesamt ' + res.total + ' Einträge, geprüft werden ' + res.workouts.length + '.');
-  for (const w of res.workouts){
-    const id = 'wahoo-' + w.id, old = known.get(id);
-    if (old && old.data) { present++; continue; }
-    if (new Date(w.starts) > new Date()) { future++; continue; }
-    let sum = w.workout_summary || (old && old.wahoo);
-    if (!sum){
-      if (lookups >= 12) { deferred++; continue; }
-      lookups++;
-      try { sum = await get('/v1/workouts/' + w.id + '/workout_summary'); }
-      catch(e){ if (/Wahoo 404/.test(e.message)) { empty++; continue; } log(e.message); stop = e.message; break; }   // geplant, aber nie gefahren
+  let skip; try { skip = new Set(JSON.parse(store.get('skip')) || []); } catch(e){ skip = new Set(); }
+  let requests = 0, added = 0, noFile = 0, locked = 0, total = 0, stop = '';
+  let cursor = Number(store.get('syncPage')) || 1, page = 1, finished = false;
+  while (requests < 20 && !stop){
+    let res;
+    try { requests++; res = await get('/v1/workouts?page=' + page + '&per_page=30'); }
+    catch(e){ stop = e.message; break; }
+    total = res.total;
+    let complete = true;
+    for (const w of res.workouts){
+      const id = 'wahoo-' + w.id, old = known.get(id);
+      if ((old && old.data) || skip.has(w.id) || new Date(w.starts) > new Date()) continue;
+      let sum = w.workout_summary || (old && old.wahoo);
+      if (!sum){
+        if (requests >= 20){ complete = false; break; }
+        try { requests++; sum = await get('/v1/workouts/' + w.id + '/workout_summary'); }
+        catch(e){
+          // gesperrte (z. B. aus Fremd-Apps) und nie gefahrene Einträge überspringen
+          if (/not authorized to view/.test(e.message)){ locked++; skip.add(w.id); continue; }
+          if (/Wahoo 404/.test(e.message)){ if (Date.now() - new Date(w.starts) > 14 * 864e5) skip.add(w.id); continue; }
+          stop = e.message; complete = false; break;
+        }
+      }
+      if (!sum || !sum.duration_active_accum) continue;
+      const ride = { id, source:'wahoo', start:w.starts, name:w.name || sum.name || 'Fahrt', wahoo:sum, data:null,
+        summary:{ dur:num(sum.duration_active_accum), pAvg:num(sum.power_avg), np:num(sum.power_bike_np_last), hAvg:num(sum.heart_rate_avg), hMax:null,
+          cAvg:num(sum.cadence_avg), dist: sum.distance_accum ? Math.round(Number(sum.distance_accum)/100)/10 : null, climb:num(sum.ascent_accum), load:num(sum.power_bike_tss_last) } };
+      if (sum.file && sum.file.url){
+        try {
+          const file = await fetch(sum.file.url); if (!file.ok) throw new Error('Status ' + file.status);
+          const fit = parseFit(await file.arrayBuffer());
+          ride.data = fit.data; ride.summary = summarize(fit.data, ftp());
+        } catch(e){ noFile++; log('Messdaten von "' + ride.name + '" nicht geladen: ' + e.message); }
+      }
+      await putRide(ride); known.set(id, ride); if (!old) added++;
     }
-    if (!sum || !sum.duration_active_accum) { empty++; continue; }
-    let ride = { id, source:'wahoo', start:w.starts, name:w.name || sum.name || 'Fahrt', wahoo:sum, data:null,
-      summary:{ dur:num(sum.duration_active_accum), pAvg:num(sum.power_avg), np:num(sum.power_bike_np_last), hAvg:num(sum.heart_rate_avg), hMax:null,
-        cAvg:num(sum.cadence_avg), dist: sum.distance_accum ? Math.round(Number(sum.distance_accum)/100)/10 : null, climb:num(sum.ascent_accum), load:num(sum.power_bike_tss_last) } };
-    if (sum.file && sum.file.url){
-      try {
-        const file = await fetch(sum.file.url); if (!file.ok) throw new Error('Status ' + file.status);
-        const fit = parseFit(await file.arrayBuffer());
-        ride.data = fit.data; ride.summary = summarize(fit.data, ftp());
-      } catch(e){ noFile++; log('Messdaten von "' + ride.name + '" nicht geladen: ' + e.message); }
-    }
-    await putRide(ride); if (!old) added++;
+    if (!complete) break;
+    const last = !res.workouts.length || page * res.workouts.length >= res.total;
+    if (page >= cursor) cursor = page + 1;
+    if (last){ finished = true; break; }
+    page = page === 1 ? Math.max(2, cursor - 1) : page + 1;
   }
-  log('Wahoo: ' + added + ' neue Fahrten' + (noFile ? ', ' + noFile + ' davon ohne Messdaten' : ''));
-  log(empty + ' Einträge ohne Fahrtdaten (z. B. nur geplant).');
-  $('histMsg').textContent = 'Wahoo meldet ' + res.total + ' Einträge, geladen wurden ' + res.workouts.length + ' zum Prüfen. Neu: ' + added +
-    ', schon da: ' + present + ', in der Zukunft: ' + future + ', ohne Fahrtdaten: ' + empty + ', später: ' + deferred + ', ohne Messdaten: ' + noFile + '.' +
-    (stop ? ' ABBRUCH: ' + stop : '');
+  store.set('skip', JSON.stringify([...skip])); store.set('syncPage', cursor);
+  const text = 'Neu geladen: ' + added + ' Fahrten.' + (locked ? ' ' + locked + ' von Wahoo gesperrte übersprungen.' : '') +
+    (noFile ? ' Bei ' + noFile + ' fehlen die Messdaten.' : '') +
+    (stop ? ' Abgebrochen: ' + (/429/.test(stop) ? 'Limit erreicht, später noch einmal.' : stop) :
+      finished ? ' Alle ' + total + ' Einträge sind durchgesehen.' : ' Es gibt noch ältere (' + total + ' Einträge insgesamt). In 5 Minuten noch einmal tippen.');
+  log(text); $('histMsg').textContent = text;
 }
 async function importFit(files){
   let ok = 0, bad = [];
