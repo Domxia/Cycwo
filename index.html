@@ -663,6 +663,15 @@ function chart(title, x, y, color, unit){
   return '<div class="card">' + title + ' <span class="muted">max. ' + Math.round(hi) + ' ' + unit + '</span><svg viewBox="0 0 1000 100" preserveAspectRatio="none" class="line">' +
     '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg></div>';
 }
+function speeds(d){
+  let j = 0;
+  return d.s.map((t, i) => {
+    while (t - d.s[j] > 10) j++;
+    const k = j === i && i > 0 ? i - 1 : j, dt = t - d.s[k];
+    if (d.dist[i] === null || d.dist[k] === null || dt <= 0 || dt > 30) return null;
+    return Math.max(0, (d.dist[i] - d.dist[k]) / dt * 3.6);
+  });
+}
 function track(d){
   const pts = []; d.lat.forEach((a, i) => { if (a !== null && d.lon[i] !== null) pts.push([a, d.lon[i]]); });
   if (pts.length < 2) return '';
@@ -684,7 +693,7 @@ async function showRide(id){
   if (r.data){
     const d = r.data, g = el('div');
     const hasMap = d.lat.some(a => a !== null);
-    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Höhe', d.s, d.alt, '#a3a3a3', 'm') + chart('Leistung', d.s, d.p, '#60a5fa', 'W') + chart('Puls', d.s, d.h, '#f87171', 'Schläge') + chart('Trittfrequenz', d.s, d.c, '#fbbf24', 'U/min');
+    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Höhe', d.s, d.alt, '#a3a3a3', 'm') + chart('Geschwindigkeit', d.s, speeds(d), '#34d399', 'km/h') + chart('Leistung', d.s, d.p, '#60a5fa', 'W') + chart('Puls', d.s, d.h, '#f87171', 'Schläge') + chart('Trittfrequenz', d.s, d.c, '#fbbf24', 'U/min');
     box.append(g);
     if (hasMap) drawMap(g.querySelector('#map'), d);
   } else box.append(el('div', 'Für diese Fahrt liegen nur Durchschnittswerte vor. Du kannst die FIT-Datei importieren.', 'card muted'));
