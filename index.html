@@ -33,6 +33,7 @@
   #graph{width:100%;height:90px;display:block}
   #log{font:12px monospace;background:#000;padding:8px;height:140px;overflow:auto;white-space:pre-wrap;user-select:text}
   [hidden]{display:none!important}
+  #lost{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#b45309;color:#fff;border-radius:10px;padding:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -41,6 +42,9 @@
   { const s = document.getElementById('splash'), go = () => { s.style.opacity = 0; setTimeout(() => s.remove(), 400); };
     if (location.search) s.remove(); else { s.onclick = go; setTimeout(go, 1600); } }
 </script>
+<div id="recover" class="card" hidden><b>Unterbrochene Fahrt gefunden</b><div id="recoverInfo" class="muted"></div>
+  <button id="bResume">Fortsetzen</button> <button id="bKeep" class="alt">So speichern</button> <button id="bDrop" class="alt">Verwerfen</button></div>
+<div id="lost" hidden></div>
 <nav>
   <button data-tab="home">Start</button>
   <button data-tab="plan" class="alt">Plan</button>
@@ -161,13 +165,35 @@ function parseBike(v){
 }
 function parseHr(v){ return (v.getUint8(0) & 1) ? v.getUint16(1, true) : v.getUint8(1); }
 
-async function connect(options, onLost){
+// Verbindet und richtet das Gerät ein; nach einem Abbruch wird selbst neu verbunden
+const links = {};
+function lostBanner(){
+  const names = Object.values(links).filter(l => l.lost).map(l => l.label);
+  $('lost').hidden = !names.length;
+  $('lost').textContent = 'Verbindung verloren: ' + names.join(', ') + ' – verbinde neu …';
+}
+async function connect(key, label, options, setup, onLost){
   if (!navigator.bluetooth) throw new Error('Dieser Browser kann kein Web Bluetooth. Bitte Chrome und eine https-Adresse verwenden.');
   const device = await navigator.bluetooth.requestDevice(options);
-  device.addEventListener('gattserverdisconnected', () => { log(device.name + ' getrennt'); onLost(); });
-  const server = await device.gatt.connect();
-  log(device.name + ' verbunden');
-  return server;
+  if (links[key]) links[key].device.ongattserverdisconnected = null; // altes Gerät nicht weiter verfolgen
+  const link = links[key] = { device, label, lost:false };
+  lostBanner();
+  const open = async () => { await setup(await device.gatt.connect()); log(device.name + ' verbunden'); };
+  const retry = async () => {
+    for (let n = 0; links[key] === link && link.lost; n++){
+      await new Promise(ok => setTimeout(ok, Math.min(5000, 1000 * (n + 1))));
+      if (links[key] !== link) return;
+      try { await open(); link.lost = !device.gatt.connected; }
+      catch(e){ if (n < 3) log(label + ': neuer Versuch (' + e.message + ')'); }
+    }
+    lostBanner();
+  };
+  device.ongattserverdisconnected = () => {
+    log(device.name + ' getrennt'); onLost();
+    if (links[key] !== link || link.lost) return;
+    link.lost = true; lostBanner(); retry();
+  };
+  await open();
 }
 async function listen(service, uuid, handler){
   const c = await service.getCharacteristic(uuid);
@@ -179,32 +205,36 @@ async function listen(service, uuid, handler){
 
 function show(k, v){ live[k] = v; $(k).textContent = v === null ? '–' : v; }
 
+async function setupTrainer(server){
+  const s = await server.getPrimaryService(0x1826);
+  await listen(s, 0x2AD2, v => { const d = parseBike(v);
+    if (d.power !== undefined) show('power', d.power);
+    if (d.cadence !== undefined) show('cadence', Math.round(d.cadence)); });
+  control = await listen(s, 0x2AD9, v => { if (v.getUint8(0) === 0x80 && v.getUint8(2) !== 1) log('KICKR lehnt Befehl ' + v.getUint8(1) + ' ab, Code ' + v.getUint8(2)); });
+  await send([0x00]); await send([0x07]);
+  $('bTrainer').className = 'on'; $('bTrainer').textContent = 'KICKR verbunden';
+  // Widerstand wieder passend zum laufenden Training setzen
+  if (run && run.samples.length) sendErg(run.running ? targetWatts() : 50);
+  else if (rr && rr.t){ if (rr.running) sendRoute(); else sendErg(50); }
+}
 $('bTrainer').onclick = async () => {
   try {
-    const server = await connect(
-      { filters:[{ namePrefix:'KICKR' }, { services:[0x1826] }], optionalServices:[0x1826] },
+    await connect('trainer', 'KICKR', { filters:[{ namePrefix:'KICKR' }, { services:[0x1826] }], optionalServices:[0x1826] }, setupTrainer,
       () => { control = null; show('power', null); show('cadence', null); $('bTrainer').className = ''; $('bTrainer').textContent = 'KICKR verbinden'; });
-    const s = await server.getPrimaryService(0x1826);
-    await listen(s, 0x2AD2, v => { const d = parseBike(v);
-      if (d.power !== undefined) show('power', d.power);
-      if (d.cadence !== undefined) show('cadence', Math.round(d.cadence)); });
-    control = await listen(s, 0x2AD9, v => { if (v.getUint8(0) === 0x80 && v.getUint8(2) !== 1) log('KICKR lehnt Befehl ' + v.getUint8(1) + ' ab, Code ' + v.getUint8(2)); });
-    await send([0x00]); await send([0x07]);
-    $('bTrainer').className = 'on'; $('bTrainer').textContent = 'KICKR verbunden';
-    if (run && run.running) sendErg(targetWatts());
   } catch(e){ log(e.message); }
 };
 $('bHr').onclick = async () => {
   try {
-    const server = await connect({ filters:[{ services:[0x180D] }] }, () => { show('hr', null); $('bHr').className = ''; $('bHr').textContent = 'Pulsgurt verbinden'; });
-    const s = await server.getPrimaryService(0x180D);
-    await listen(s, 0x2A37, v => show('hr', parseHr(v)));
-    $('bHr').className = 'on'; $('bHr').textContent = 'Pulsgurt verbunden';
+    await connect('hr', 'Pulsgurt', { filters:[{ services:[0x180D] }] }, async server => {
+      const s = await server.getPrimaryService(0x180D);
+      await listen(s, 0x2A37, v => show('hr', parseHr(v)));
+      $('bHr').className = 'on'; $('bHr').textContent = 'Pulsgurt verbunden';
+    }, () => { show('hr', null); $('bHr').className = ''; $('bHr').textContent = 'Pulsgurt verbinden'; });
   } catch(e){ log(e.message); }
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.11 · 31.12.2026, 00:25 Uhr';
+const VERSION = '0.12 · 31.12.2026, 00:40 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -420,6 +450,7 @@ function tab(name){
   if (name === 'route'){ if (rr && rmap) setTimeout(() => rmap.invalidateSize(), 50); else renderRoutes().catch(e => log(e.message)); }
 }
 function select(e){
+  if (blocked()) return;
   if (rr && rr.t){ alert('Es läuft noch eine Streckenfahrt. Bitte zuerst beenden.'); tab('route'); return; }
   if (run && run.samples.length){ alert('Es läuft noch ein Training. Bitte zuerst beenden.'); tab('train'); return; }
   const def = definition(e);
@@ -462,7 +493,7 @@ async function toggle(){
     run.running = true; run.last = Date.now(); $('bGo').textContent = 'Pause';
     lockScreen(); await send([0x00]); await send([0x07]); sendErg(targetWatts());
     timer = timer || setInterval(tick, 250);
-  } else { run.running = false; $('bGo').textContent = 'Weiter'; sendErg(50); }
+  } else { run.running = false; $('bGo').textContent = 'Weiter'; sendErg(50); keepLive(); }
   draw();
 }
 const avg = a => { const v = a.filter(x => x !== null); return v.length ? Math.round(v.reduce((s,x) => s + x, 0) / v.length) : null; };
@@ -472,8 +503,8 @@ function finish(){
   const r = run; run = null; send([0x08, 0x01]);
   if (wake) { wake.release(); wake = null; }
   if (r.samples.length > 60){
-    const ride = appRide(r.samples, new Date(Date.now() - r.samples.length * 1000).toISOString(), r.title, r.e.id);
-    putRide(ride).then(renderHistory).catch(e => { log('Fahrt nicht gespeichert: ' + e.message); alert('Die Fahrt konnte nicht gespeichert werden.'); });
+    const ride = appRide(r.samples, new Date((r.end || Date.now()) - r.samples.length * 1000).toISOString(), r.title, r.e.id);
+    putRide(ride).then(() => { dropLive(); return renderHistory(); }).catch(e => { log('Fahrt nicht gespeichert: ' + e.message); alert('Die Fahrt konnte nicht gespeichert werden.'); });
     const p = avg(r.samples.map(s => s[0])), h = avg(r.samples.map(s => s[1]));
     if (!r.e.repeat) r.e.status = 'done';
     r.e.result = Math.round(r.samples.length/60) + ' min' + (p !== null ? ', Ø ' + p + ' W' : '') + (h !== null ? ', Ø Puls ' + h : '');
@@ -483,6 +514,7 @@ function finish(){
       if (value >= 50 && confirm('Geschätzter FTP: ' + value + ' W (bisher ' + ftp() + ' W). Übernehmen?')) setFtp(value);
     }
   }
+  else dropLive();
   ['bGo','bSkip','bLess','bMoreInt','bEnd'].forEach(id => $(id).disabled = true);
   $('wName').textContent = 'Training beendet'; $('stepHint').textContent = ''; $('stepName').textContent = r.e.result || 'Weniger als 1 Minute, nicht gespeichert.';
   ['target','stepLeft','totalLeft'].forEach(id => $(id).textContent = '–'); $('next').textContent = '';
@@ -526,6 +558,69 @@ $('bImport').onchange = async ev => {
   } catch(e){ log('Sicherung nicht lesbar: ' + e.message); }
 };
 
+
+// ---------- Zwischenspeichern und Wiederherstellen ----------
+let pending = null, savedRoute = null;
+function keepLive(){
+  if (run && run.samples.length){
+    const { e, title, test, steps, i, t, factor, samples } = run;
+    store.set('live', JSON.stringify({ type:'run', at:Date.now(), state:{ e, title, test, steps, i, t, factor, samples } }));
+  } else if (rr && rr.t){
+    const { route, m, v, t, mode, watts, data, w, i, stepT, finished } = rr;
+    if (savedRoute !== route){ store.set('liveRoute', JSON.stringify(route)); savedRoute = route; } // Strecke nur einmal schreiben
+    store.set('live', JSON.stringify({ type:'route', at:Date.now(), state:{ m, v, t, mode, watts, data, w, i, stepT, finished } }));
+  }
+}
+function dropLive(){ try { localStorage.removeItem('live'); localStorage.removeItem('liveRoute'); } catch(e){} savedRoute = null; }
+function blocked(){
+  if (!pending) return false;
+  alert('Bitte zuerst oben entscheiden, was mit der unterbrochenen Fahrt passieren soll.'); return true;
+}
+function checkLive(){
+  try {
+    const saved = JSON.parse(store.get('live'));
+    if (!saved) return;
+    if (saved.type === 'route'){ saved.state.route = JSON.parse(store.get('liveRoute')); if (!saved.state.route) return; }
+    pending = saved;
+  } catch(e){ log('Zwischenstand nicht lesbar: ' + e.message); return; }
+  const st = pending.state, secs = pending.type === 'run' ? st.samples.length : st.t;
+  $('recoverInfo').textContent = (pending.type === 'run' ? st.title : st.route.name) + ' · ' + mmss(secs) + ' aufgezeichnet · ' +
+    new Date(pending.at).toLocaleString('de-DE', { day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }) + ' Uhr';
+  $('recover').hidden = false;
+}
+function takePending(){ const p = pending; pending = null; $('recover').hidden = true; return p; }
+function restoreRun(p){
+  const st = p.state, e = st.e.repeat ? st.e : plan.find(x => x.id === st.e.id) || st.e;
+  run = { ...st, e, running:false, last:0 };
+  $('wName').textContent = run.title;
+  ['bGo','bSkip','bLess','bMoreInt','bEnd'].forEach(id => $(id).disabled = false);
+  $('bGo').textContent = 'Weiter'; tab('train'); draw();
+}
+function resumeLive(){
+  const p = takePending(); if (!p) return;
+  if (p.type === 'run') return restoreRun(p);
+  const { route, ...st } = p.state;
+  tab('route'); chooseRoute(route);
+  if (!rr) return;
+  Object.assign(rr, st);
+  savedRoute = route;
+  if (rr.w) $('routeWorkout').value = rr.w.id;
+  $('rGo').textContent = 'Weiter'; setMode(rr.mode);
+  if (marker){ const pos = at(route, rr.m); marker.setLatLng([pos[0], pos[1]]); rmap.setView([pos[0], pos[1]], 15); }
+}
+function saveLive(){
+  const p = takePending(); if (!p) return;
+  const secs = p.type === 'run' ? p.state.samples.length : p.state.data.s.length;
+  if (secs <= 60){ dropLive(); alert('Weniger als 1 Minute aufgezeichnet, nichts gespeichert.'); return; }
+  if (p.type === 'run'){ restoreRun(p); run.end = p.at; finish(); }
+  else { rr = { ...p.state, timer:null, end:p.at }; finishRoute(); }
+}
+$('bResume').onclick = resumeLive;
+$('bKeep').onclick = saveLive;
+$('bDrop').onclick = () => { if (confirm('Aufzeichnung wirklich verwerfen?')){ takePending(); dropLive(); } };
+setInterval(() => { if ((run && run.running) || (rr && rr.running)) keepLive(); }, 5000);
+window.addEventListener('pagehide', keepLive);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keepLive(); });
 
 // ---------- Fahrtenhistorie ----------
 let dbp;
@@ -1103,6 +1198,7 @@ function nextSpeed(v, P, grade, mass){
   return Math.min(v, 22);
 }
 function chooseRoute(route){
+  if (blocked()) return;
   if (run && run.running){ alert('Es läuft gerade ein Training.'); return; }
   if (route.pts.length < 2){ alert('Diese Strecke hat zu wenig GPS-Punkte.'); return; }
   rr = { route, m:0, v:0, t:0, last:0, running:false, timer:null, mode:'sim', watts:Math.round(ftp() * .65), data:emptyData(), w:null, i:0, stepT:0 };
@@ -1180,18 +1276,19 @@ async function toggleRoute(){
     rr.running = true; rr.last = Date.now(); $('rGo').textContent = 'Pause';
     lockScreen(); await send([0x00]); await send([0x07]); sendRoute();
     rr.timer = rr.timer || setInterval(routeTick, 250);
-  } else { rr.running = false; $('rGo').textContent = 'Weiter'; sendErg(50); }
+  } else { rr.running = false; $('rGo').textContent = 'Weiter'; sendErg(50); keepLive(); }
 }
 function finishRoute(){
   if (!rr) return;
   const r = rr; rr = null; clearInterval(r.timer); remove3d(); send([0x08, 0x01]); if (wake){ wake.release(); wake = null; }
   if (r.data.s.length > 60){
-    const start = new Date(Date.now() - r.t * 1000).toISOString();
+    const start = new Date((r.end || Date.now()) - r.t * 1000).toISOString();
     const e = r.finished && plan.find(x => x.id === r.finished.id);
     if (e){ e.status = 'done'; e.result = 'auf ' + r.route.name; savePlan(); render(); }
     const ride = { id:'app-' + start, source:'app', start, name:r.route.name + ' (virtuell)', eventId:r.finished && r.finished.id, data:r.data, summary:summarize(r.data, ftp()) };
-    putRide(ride).then(async () => { await renderHistory(); tab('hist'); showRide(ride.id); }).catch(e => { log(e.message); alert('Die Fahrt konnte nicht gespeichert werden.'); });
+    putRide(ride).then(async () => { dropLive(); await renderHistory(); tab('hist'); showRide(ride.id); }).catch(e => { log(e.message); alert('Die Fahrt konnte nicht gespeichert werden.'); });
   }
+  if (r.data.s.length <= 60) dropLive();
   $('routeRide').hidden = true; $('routePick').hidden = false; renderRoutes();
 }
 function initRoutes(){
@@ -1370,6 +1467,7 @@ async function init(){
   catch(e){ log('Historie nicht verfügbar: ' + e.message); }
   await renderHome();
   initRoutes();
+  checkLive();
   $('version').textContent = 'Version ' + VERSION;
   const q = new URLSearchParams(location.search);
   if (q.has('error')) log('Wahoo-Anmeldung: ' + q.get('error'));
