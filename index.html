@@ -18,6 +18,8 @@
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
   #routeMap{height:300px;border-radius:12px;margin:6px 0} #profile{width:100%;height:80px;display:block} .small .val{font-size:2.2rem}
+  .fitrow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start} .spark{flex:0 0 190px;height:190px;box-sizing:border-box;background:#111;border:1px solid #333;border-radius:18px;padding:10px;display:flex;flex-direction:column}
+  .spark svg{flex:1;width:100%;min-height:0;margin:6px 0} .spark .num{font-size:2rem;font-weight:700} #version{font-size:11px;color:#666;text-align:center;margin-top:16px}
   .muted{color:#999} .warn{color:#fbbf24}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
   .box{background:#1f1f1f;border-radius:12px;padding:10px;text-align:center}
@@ -37,7 +39,7 @@
   <button data-tab="train" class="alt">Training</button>
 </nav>
 
-<section id="tab-home"><div id="home"></div></section>
+<section id="tab-home"><div id="home"></div><div id="version"></div></section>
 
 <section id="tab-plan" hidden>
   <div id="banner"></div>
@@ -186,6 +188,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
+const VERSION = '0.7 · 30.12.2026, 01:20 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -777,9 +780,22 @@ function goal(){ try { return { ...goalDefault, ...JSON.parse(store.get('goal'))
 function fitness(rides){
   if (!rides.length) return null;
   const perDay = {}; rides.forEach(r => { const k = iso(new Date(r.start)); perDay[k] = (perDay[k] || 0) + (r.summary.load || r.summary.dur / 3600 * 45); });
-  const first = Object.keys(perDay).sort()[0]; let ctl = 0, atl = 0, days = 0;
-  for (let k = first; k <= today(); k = addDays(k, 1), days++){ const l = perDay[k] || 0; ctl += (l - ctl) / 42; atl += (l - atl) / 7; }
-  return { ctl:Math.round(ctl), atl:Math.round(atl), days };
+  const first = Object.keys(perDay).sort()[0]; let ctl = 0, atl = 0, days = 0; const series = [];
+  for (let k = first; k <= today(); k = addDays(k, 1), days++){ const l = perDay[k] || 0; ctl += (l - ctl) / 42; atl += (l - atl) / 7; series.push(ctl); }
+  return { ctl:Math.round(ctl), atl:Math.round(atl), days, series };
+}
+// Fitnesskurve wie ein Aktienkurs: letzte 90 Tage, Vergleich mit vor 14 Tagen
+function spark(f){
+  const box = el('div', null, 'spark');
+  const v = (f ? f.series : []).slice(-90);
+  if (v.length < 2){ box.append(el('div', 'Fitnesskurve', 'muted'), el('div', 'Noch zu wenig Daten', 'muted')); return box; }
+  const now = v[v.length-1], diff = now - v[Math.max(0, v.length-15)], color = diff >= 0 ? '#4ade80' : '#f87171';
+  const lo = Math.min(...v), span = Math.max(5, Math.max(...v) - lo);
+  const line = v.map((y, i) => (i / (v.length-1) * 100).toFixed(1) + ',' + (95 - (y-lo) / span * 90).toFixed(1)).join(' ');
+  box.innerHTML = '<div><span class="num">' + Math.round(now) + '</span> <span style="color:' + color + '">' + (diff >= 0 ? '▲ +' : '▼ ') + diff.toFixed(1).replace('.', ',') + '</span></div>' +
+    '<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polygon points="0,100 ' + line + ' 100,100" fill="' + color + '" opacity=".15"/><polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>' +
+    '<div class="muted" style="font-size:12px">Fitness · ' + v.length + ' Tage<br>Pfeil: letzte 14 Tage</div>';
+  return box;
 }
 function outlook(g, longest){
   const need = g.km / 22 * .75;   // Stunden für die längste Vorbereitungsfahrt
@@ -808,7 +824,8 @@ async function renderHome(){
     lines.push(['Fitness ' + f.ctl + ' · Ermüdung ' + f.atl + ' · Form ' + (form > 0 ? '+' : '') + form]);
     lines.push([f.days < 42 ? 'Die Werte sind noch nicht aussagekräftig: erst ' + f.days + ' Tage Daten, sinnvoll ab etwa 6 Wochen.' : form < -20 ? 'Du bist stark ermüdet, plane Erholung ein.' : form > 5 ? 'Du bist gut erholt.' : 'Belastung und Erholung sind im normalen Bereich.', 'muted']);
   } else lines.push(['Noch keine Fahrten gespeichert.', 'muted']);
-  card('Deine Fitness', ...lines);
+  const fc = card('Deine Fitness', ...lines), left = el('div'), wrap = el('div', null, 'fitrow');
+  left.append(...fc.childNodes); wrap.append(left, spark(f)); fc.append(wrap);
 
   const g = goal(), longest = since(42).reduce((m, r) => Math.max(m, r.summary.dur / 3600), 0);
   const due = plan.filter(e => ['a','b','long'].includes(e.type) && daysAhead(e.date) < 0 && daysAhead(e.date) >= -28);
@@ -1175,6 +1192,7 @@ async function init(){
   catch(e){ log('Historie nicht verfügbar: ' + e.message); }
   await renderHome();
   initRoutes();
+  $('version').textContent = 'Version ' + VERSION;
   const q = new URLSearchParams(location.search);
   if (q.has('error')) log('Wahoo-Anmeldung: ' + q.get('error'));
   if (q.has('code')){
