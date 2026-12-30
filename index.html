@@ -17,6 +17,7 @@
   .card.done{opacity:.55} .card.today{outline:2px solid #2563eb}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
+  #routeMap{height:300px;border-radius:12px;margin:6px 0} #profile{width:100%;height:80px;display:block} .small .val{font-size:2.2rem}
   .muted{color:#999} .warn{color:#fbbf24}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
   .box{background:#1f1f1f;border-radius:12px;padding:10px;text-align:center}
@@ -30,6 +31,7 @@
 <nav>
   <button data-tab="home">Start</button>
   <button data-tab="plan" class="alt">Plan</button>
+  <button data-tab="route" class="alt">Strecke</button>
   <button data-tab="hist" class="alt">Historie</button>
   <button data-tab="setup" class="alt">Einstellungen</button>
   <button data-tab="train" class="alt">Training</button>
@@ -66,6 +68,26 @@
 </section>
 
 <section id="tab-ex" hidden><div id="exercise"></div></section>
+
+<section id="tab-route" hidden>
+  <div id="routePick">
+    <div class="card"><label>Route als GPX laden: <input id="routeFile" type="file" multiple></label><div id="routeMsg" class="muted"></div></div>
+    <div id="routeList"></div>
+  </div>
+  <div id="routeRide" hidden>
+    <h2 id="routeName"></h2>
+    <div id="routeMap"></div>
+    <svg id="profile" viewBox="0 0 1000 100" preserveAspectRatio="none"></svg>
+    <div class="grid small"><div class="box">Leistung (W)<div class="val" id="rPower">–</div></div><div class="box">Tempo (km/h)<div class="val" id="rSpeed">–</div></div><div class="box">Steigung<div class="val" id="rGrade">–</div></div><div class="box">Puls<div class="val" id="rHr">–</div></div><div class="box">Trittfrequenz<div class="val" id="rCad">–</div></div><div class="box">km gefahren<div class="val" id="rDone">–</div></div><div class="box">km übrig<div class="val" id="rLeft">–</div></div><div class="box">Zeit<div class="val" id="rTime">–</div></div></div>
+    <button id="rGo" class="big on">Start</button>
+    <button id="rSim">Steigungssimulation</button> <button id="rErg" class="alt">ERG</button>
+    <button id="rEnd" class="stop">Beenden</button>
+    <div id="ergRow" class="card" hidden>Vorgabe: <select id="routeWorkout"></select><br>
+      <button id="rLess" class="alt">−10</button> <b id="rWatts"></b> <button id="rMore" class="alt">+10</button> <span id="rStep" class="muted"></span></div>
+    <div id="simRow" class="card">Steigungsstärke: <select id="difficulty"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></div>
+    <label class="muted">Gewicht Fahrer + Rad (kg), für das Tempo: <input id="mass" type="number" min="40" max="200" style="width:7ch"></label>
+  </div>
+</section>
 
 <section id="tab-hist" hidden>
   <div id="histList">
@@ -366,10 +388,12 @@ const targetWatts = () => Math.round(stepWatts(run.steps[run.i]) * run.factor);
 
 function tab(name){
   document.querySelectorAll('[data-tab]').forEach(b => b.className = b.dataset.tab === name ? '' : 'alt');
-  ['home','plan','train','hist','setup','ex'].forEach(t => $('tab-' + t).hidden = t !== name);
+  ['home','plan','train','hist','setup','ex','route'].forEach(t => $('tab-' + t).hidden = t !== name);
   if (name === 'home') renderHome();
+  if (name === 'route'){ if (rr && rmap) setTimeout(() => rmap.invalidateSize(), 50); else renderRoutes().catch(e => log(e.message)); }
 }
 function select(e){
+  if (rr && rr.t){ alert('Es läuft noch eine Streckenfahrt. Bitte zuerst beenden.'); tab('route'); return; }
   if (run && run.samples.length){ alert('Es läuft noch ein Training. Bitte zuerst beenden.'); tab('train'); return; }
   const def = definition(e);
   run = { e, title:def.title, test:def.test, steps:def.steps, i:0, t:0, factor:1, running:false, samples:[], last:0 };
@@ -453,8 +477,8 @@ $('bLess').onclick = () => { run.factor = Math.max(.7, +(run.factor - .05).toFix
 $('bMoreInt').onclick = () => { run.factor = Math.min(1.3, +(run.factor + .05).toFixed(2)); if (run.running) sendErg(targetWatts()); draw(); };
 $('bEnd').onclick = () => { if (confirm('Training wirklich beenden?')) finish(); };
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dataset.tab));
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && run && run.running) lockScreen(); });
-window.addEventListener('beforeunload', e => { if (run && run.samples.length) e.preventDefault(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ((run && run.running) || (rr && rr.running))) lockScreen(); });
+window.addEventListener('beforeunload', e => { if ((run && run.samples.length) || (rr && rr.t)) e.preventDefault(); });
 $('bMore').onclick = () => { showAll = !showAll; render(); };
 
 // Sicherung ohne Anmeldedaten
@@ -462,6 +486,7 @@ $('bExport').onclick = async () => {
   const data = {};
   for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k === 'plan' || k === 'ftp' || k === 'goal') data[k] = localStorage.getItem(k); }
   data.rides = await allRides();
+  data.routes = await allRoutes();
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' }));
   a.download = 'radtraining-sicherung-' + today() + '.json'; a.click();
 };
@@ -470,6 +495,7 @@ $('bImport').onchange = async ev => {
     const data = JSON.parse(await ev.target.files[0].text());
     Object.entries(data).forEach(([k,v]) => { if (k === 'plan' || k === 'ftp' || k === 'goal' || k.startsWith('ride:')) store.set(k, v); });
     for (const r of data.rides || []) await putRide(r);
+    for (const r of data.routes || []) await putRoute(r);
     location.reload();
   } catch(e){ log('Sicherung nicht lesbar: ' + e.message); }
 };
@@ -950,6 +976,192 @@ function showExercise(){
 }
 function endExercises(){ stopClock(); ex = null; if (wake && !(run && run.running)){ wake.release(); wake = null; } $('exercise').textContent = ''; tab('plan'); }
 
+
+// ---------- Strecken nachfahren ----------
+let rdbp, rr = null, rmap = null, marker = null;
+function rdb(){
+  return rdbp || (rdbp = new Promise((ok, no) => { const r = indexedDB.open('radrouten', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('routes', { keyPath:'id' });
+    r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
+}
+async function rDo(mode, fn){
+  const tx = (await rdb()).transaction('routes', mode), req = fn(tx.objectStore('routes'));
+  return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => no(tx.error); });
+}
+const allRoutes = () => rDo('readonly', s => s.getAll());
+const putRoute = r => rDo('readwrite', s => s.put(r));
+const delRoute = id => rDo('readwrite', s => s.delete(id));
+
+function metres(a, b){
+  const rad = Math.PI / 180, x = Math.sin((b[0]-a[0]) * rad / 2) ** 2 + Math.cos(a[0]*rad) * Math.cos(b[0]*rad) * Math.sin((b[1]-a[1]) * rad / 2) ** 2;
+  return 12742000 * Math.asin(Math.sqrt(x));
+}
+// points: [lat, lon, Höhe oder null] -> [lat, lon, Höhe, Meter ab Start], Punkte mind. 10 m auseinander
+function makeRoute(id, name, points){
+  const pts = []; let dist = 0, alt = (points.find(p => p[2] !== null) || [0,0,0])[2];
+  for (const p of points){
+    if (p[0] === null || p[1] === null) continue;
+    if (p[2] !== null) alt = p[2];
+    const last = pts[pts.length-1];
+    if (!last){ pts.push([p[0], p[1], alt, 0]); continue; }
+    const m = metres(last, p); if (m < 10) continue;
+    dist += m; pts.push([p[0], p[1], alt, dist]);
+  }
+  let climb = 0, ref = null;
+  pts.forEach(p => { if (ref === null || p[2] < ref) ref = p[2]; else if (p[2] - ref >= 3){ climb += p[2] - ref; ref = p[2]; } });
+  return { id, name, pts, length:dist, climb:Math.round(climb), hasAlt:points.some(p => p[2] !== null) };
+}
+async function importRoute(files){
+  const msg = [];
+  for (const file of files){
+    const x = new DOMParser().parseFromString(await file.text(), 'application/xml');
+    let nodes = [...x.getElementsByTagName('trkpt')]; if (!nodes.length) nodes = [...x.getElementsByTagName('rtept')];
+    const points = nodes.map(p => { const e = p.getElementsByTagName('ele')[0]; return [Number(p.getAttribute('lat')), Number(p.getAttribute('lon')), e ? Number(e.textContent) : null]; });
+    const route = makeRoute('gpx-' + file.name, file.name.replace(/\.gpx$/i, ''), points);
+    if (route.pts.length < 2){ msg.push(file.name + ': keine Strecke gefunden'); continue; }
+    await putRoute(route); msg.push(route.name + ' geladen' + (route.hasAlt ? '' : ' (ohne Höhendaten, also flach)'));
+  }
+  $('routeMsg').textContent = msg.join(', ');
+  await renderRoutes();
+}
+async function renderRoutes(){
+  if (rr) return;
+  const list = $('routeList'); list.textContent = '';
+  const routes = await allRoutes();
+  const rides = (await allRides()).filter(r => r.data && r.data.lat.some(a => a !== null) && r.source !== 'app').sort((a,b) => b.start.localeCompare(a.start));
+  const row = (title, info, load, remove) => {
+    const c = el('div', null, 'card'); c.append(el('b', title), el('div', info, 'muted'), button2('Auswählen', () => chooseRoute(load()), ''));
+    if (remove) c.append(button2('Löschen', async () => { if (confirm('Route löschen?')){ await remove(); renderRoutes(); } }, 'alt'));
+    list.append(c);
+  };
+  if (!routes.length && !rides.length) list.append(el('div', 'Noch keine Strecken. Lade eine GPX-Datei oder Fahrten mit GPS in die Historie.', 'card'));
+  routes.forEach(r => row(r.name, de(Math.round(r.length / 100) / 10) + ' km · ' + r.climb + ' Höhenmeter · GPX', () => r, () => delRoute(r.id)));
+  rides.forEach(r => row(r.name, dateText(r.start) + ' · ' + (r.summary.dist !== null ? de(r.summary.dist) + ' km' : '') + (r.summary.climb !== null ? ' · ' + r.summary.climb + ' Höhenmeter' : ''),
+    () => makeRoute(r.id, r.name, r.data.lat.map((a, i) => [a, r.data.lon[i], r.data.alt[i]]))));
+}
+// Position und Steigung an der Stelle m (Meter ab Start)
+function at(route, m){
+  const p = route.pts; let lo = 0, hi = p.length - 1;
+  while (hi - lo > 1){ const mid = (lo+hi) >> 1; if (p[mid][3] <= m) lo = mid; else hi = mid; }
+  const a = p[lo], b = p[hi], f = Math.max(0, Math.min(1, (m - a[3]) / ((b[3] - a[3]) || 1)));
+  return [a[0] + (b[0]-a[0])*f, a[1] + (b[1]-a[1])*f, a[2] + (b[2]-a[2])*f];
+}
+function gradeAt(route, m){
+  const from = Math.max(0, m - 50), to = Math.min(route.length, m + 50);
+  return to - from < 20 ? 0 : Math.max(-12, Math.min(15, (at(route, to)[2] - at(route, from)[2]) / (to - from) * 100));
+}
+// Virtuelles Tempo (m/s) nach einer Sekunde mit P Watt
+function nextSpeed(v, P, grade, mass){
+  const a = Math.atan(grade / 100);
+  for (let i = 0; i < 10; i++){
+    const resist = mass * 9.81 * (Math.sin(a) + .005 * Math.cos(a)) + .5 * 1.2 * .32 * v * v;
+    v = Math.sqrt(Math.max(0, v*v + 2 * (P * .97 - resist * v) * .1 / mass));
+  }
+  return Math.min(v, 22);
+}
+function chooseRoute(route){
+  if (run && run.running){ alert('Es läuft gerade ein Training.'); return; }
+  if (route.pts.length < 2){ alert('Diese Strecke hat zu wenig GPS-Punkte.'); return; }
+  rr = { route, m:0, v:0, t:0, last:0, running:false, timer:null, mode:'sim', watts:Math.round(ftp() * .65), data:emptyData(), w:null, i:0, stepT:0 };
+  $('routePick').hidden = true; $('routeRide').hidden = false; $('routeName').textContent = route.name;
+  const sel = $('routeWorkout'); sel.textContent = ''; sel.append(new Option('feste Wattzahl', ''));
+  plan.filter(e => e.status === 'open' && ['a','b','long'].includes(e.type) && !definition(e).test).sort((a,b) => a.date.localeCompare(b.date)).slice(0, 3)
+    .forEach(e => sel.append(new Option(day(e.date).toLocaleDateString('de-DE', { day:'2-digit', month:'2-digit' }) + ' ' + definition(e).title, e.id)));
+  $('rGo').textContent = 'Start';
+  if (rmap){ rmap.remove(); rmap = null; }
+  $('routeMap').hidden = !window.L;
+  if (window.L){
+    rmap = L.map('routeMap');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, referrerPolicy:'strict-origin-when-cross-origin', attribution:'© OpenStreetMap-Mitwirkende' }).addTo(rmap);
+    L.polyline(route.pts.map(p => [p[0], p[1]]), { color:'#e11d48', weight:4 }).addTo(rmap);
+    marker = L.circleMarker([route.pts[0][0], route.pts[0][1]], { radius:9, color:'#fff', fillColor:'#2563eb', fillOpacity:1 }).addTo(rmap);
+    rmap.setView([route.pts[0][0], route.pts[0][1]], 14);
+  }
+  setMode('sim');
+}
+const routeTarget = () => Math.round(rr.w ? stepWatts(rr.w.steps[rr.i]) : rr.watts);
+function setMode(mode){
+  rr.mode = mode;
+  $('rSim').className = mode === 'sim' ? 'on' : 'alt'; $('rErg').className = mode === 'erg' ? 'on' : 'alt';
+  $('ergRow').hidden = mode !== 'erg'; $('simRow').hidden = mode !== 'sim';
+  drawRoute(); if (rr.running) sendRoute();
+}
+function sendRoute(){
+  if (rr.mode === 'erg') return sendErg(routeTarget());
+  const v = new DataView(new ArrayBuffer(7));
+  v.setUint8(0, 0x11); v.setInt16(3, Math.round(gradeAt(rr.route, rr.m) * Number($('difficulty').value) * 100), true);
+  v.setUint8(5, 40); v.setUint8(6, 51);
+  return send(new Uint8Array(v.buffer));
+}
+function drawRoute(){
+  const r = rr.route, g = gradeAt(r, rr.m), pos = at(r, rr.m);
+  $('rPower').textContent = live.power ?? '–'; $('rCad').textContent = live.cadence ?? '–'; $('rHr').textContent = live.hr ?? '–';
+  $('rSpeed').textContent = (rr.v * 3.6).toFixed(1).replace('.', ',');
+  $('rGrade').textContent = g.toFixed(1).replace('.', ',') + ' %';
+  $('rDone').textContent = (rr.m / 1000).toFixed(1).replace('.', ',');
+  $('rLeft').textContent = ((r.length - rr.m) / 1000).toFixed(1).replace('.', ',');
+  $('rTime').textContent = mmss(rr.t);
+  $('rWatts').textContent = routeTarget() + ' W';
+  $('rStep').textContent = rr.w ? rr.w.steps[rr.i][0] + ' · noch ' + mmss(rr.w.steps[rr.i][1] - rr.stepT) : '';
+  let lo = Infinity, hi = -Infinity; r.pts.forEach(p => { lo = Math.min(lo, p[2]); hi = Math.max(hi, p[2]); });
+  const span = Math.max(50, hi - lo), step = Math.max(1, Math.floor(r.pts.length / 500));
+  const line = r.pts.filter((_, i) => i % step === 0 || i === r.pts.length-1).map(p => (p[3] / r.length * 1000).toFixed(1) + ',' + (95 - (p[2]-lo) / span * 85).toFixed(1)).join(' ');
+  const x = rr.m / r.length * 1000;
+  $('profile').innerHTML = '<polygon points="0,100 ' + line + ' 1000,100" fill="#374151"/><rect x="0" y="96" width="' + x + '" height="4" fill="#16a34a"/><rect x="' + x + '" y="0" width="3" height="100" fill="#fff"/>';
+  if (marker){ marker.setLatLng([pos[0], pos[1]]); if (rr.running) rmap.panTo([pos[0], pos[1]], { animate:false }); }
+}
+function routeTick(){
+  if (!rr || !rr.running) return;
+  const now = Date.now();
+  while (now - rr.last >= 1000){
+    rr.last += 1000; rr.t++;
+    rr.v = nextSpeed(rr.v, live.power || 0, gradeAt(rr.route, rr.m), Number($('mass').value) || 85);
+    rr.m = Math.min(rr.route.length, rr.m + rr.v);
+    const p = at(rr.route, rr.m), d = rr.data;
+    d.s.push(rr.t); d.p.push(live.power); d.h.push(live.hr); d.c.push(live.cadence); d.lat.push(p[0]); d.lon.push(p[1]); d.alt.push(p[2]); d.dist.push(rr.m);
+    if (rr.w && ++rr.stepT >= rr.w.steps[rr.i][1]){
+      if (rr.i < rr.w.steps.length - 1){ rr.i++; rr.stepT = 0; beep(); }
+      else { rr.w.done = true; rr.watts = stepWatts(rr.w.steps[rr.i]); rr.finished = rr.w; rr.w = null; beep(); }
+    }
+    if (rr.t % 2 === 0) sendRoute();
+    if (rr.m >= rr.route.length){ finishRoute(); return; }
+  }
+  drawRoute();
+}
+async function toggleRoute(){
+  if (!rr.running){
+    if (!control && !confirm('Der KICKR ist nicht verbunden. Trotzdem starten?')){ tab('setup'); return; }
+    try { audio = audio || new AudioContext(); } catch(e){}
+    rr.running = true; rr.last = Date.now(); $('rGo').textContent = 'Pause';
+    lockScreen(); await send([0x00]); await send([0x07]); sendRoute();
+    rr.timer = rr.timer || setInterval(routeTick, 250);
+  } else { rr.running = false; $('rGo').textContent = 'Weiter'; sendErg(50); }
+}
+function finishRoute(){
+  if (!rr) return;
+  const r = rr; rr = null; clearInterval(r.timer); send([0x08, 0x01]); if (wake){ wake.release(); wake = null; }
+  if (r.data.s.length > 60){
+    const start = new Date(Date.now() - r.t * 1000).toISOString();
+    const e = r.finished && plan.find(x => x.id === r.finished.id);
+    if (e){ e.status = 'done'; e.result = 'auf ' + r.route.name; savePlan(); render(); }
+    const ride = { id:'app-' + start, source:'app', start, name:r.route.name + ' (virtuell)', eventId:r.finished && r.finished.id, data:r.data, summary:summarize(r.data, ftp()) };
+    putRide(ride).then(async () => { await renderHistory(); tab('hist'); showRide(ride.id); }).catch(e => { log(e.message); alert('Die Fahrt konnte nicht gespeichert werden.'); });
+  }
+  $('routeRide').hidden = true; $('routePick').hidden = false; renderRoutes();
+}
+function initRoutes(){
+  $('routeFile').onchange = async ev => { try { await importRoute([...ev.target.files]); } catch(e){ $('routeMsg').textContent = e.message; } ev.target.value = ''; };
+  $('rGo').onclick = toggleRoute;
+  $('rEnd').onclick = () => { if (!rr.t || confirm('Fahrt beenden?')) finishRoute(); };
+  $('rSim').onclick = () => setMode('sim'); $('rErg').onclick = () => setMode('erg');
+  const change = d => { if (rr.w){ return; } rr.watts = Math.max(50, Math.min(400, rr.watts + d)); drawRoute(); if (rr.running) sendRoute(); };
+  $('rLess').onclick = () => change(-10); $('rMore').onclick = () => change(10);
+  $('routeWorkout').onchange = () => { const e = plan.find(x => x.id === $('routeWorkout').value);
+    rr.w = e ? { id:e.id, steps:definition(e).steps } : null; rr.finished = null; rr.i = 0; rr.stepT = 0; if (e) setMode('erg'); else drawRoute(); };
+  $('mass').value = store.get('mass') || 85; $('mass').onchange = () => store.set('mass', $('mass').value);
+  $('difficulty').value = store.get('difficulty') || '1'; $('difficulty').onchange = () => store.set('difficulty', $('difficulty').value);
+}
+
 async function init(){
   $('redirect').textContent = REDIRECT;
   $('ftp').value = store.get('ftp') || 140;
@@ -962,6 +1174,7 @@ async function init(){
   try { await migrate(); await renderHistory(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }
   catch(e){ log('Historie nicht verfügbar: ' + e.message); }
   await renderHome();
+  initRoutes();
   const q = new URLSearchParams(location.search);
   if (q.has('error')) log('Wahoo-Anmeldung: ' + q.get('error'));
   if (q.has('code')){
