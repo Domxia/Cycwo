@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Rad-Training</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#111111">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
@@ -188,7 +191,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.7 · 30.12.2026, 01:20 Uhr';
+const VERSION = '0.8 · 30.12.2026, 01:35 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -278,10 +281,11 @@ const TEXT = {
   yoga:'Ca. 20 min, 2 Runden: Katze-Kuh, herabschauender Hund, tiefer Ausfallschritt, halber Spagat, Figur 4, Kobra, liegende Drehung. Sanft dehnen, nichts erzwingen.'
 };
 function definition(e){
-  const w = WEEKS[e.week];
-  if (e.type === 'a') return { title:w.a[0], steps:w.a[1](), test:!!w.a[2] };
-  if (e.type === 'b') return { title:'Grundlage & Trittfrequenz ' + w.b + ' min', steps:cadenceRide(w.b) };
-  if (e.type === 'long') return { title:'Lange Ausfahrt ' + w.long + ' min', steps:longRide(w.long) };
+  const w = weekOf(e);
+  const k = adjust(), scaled = steps => steps.map(([n, sec, lo, hi]) => [n, sec, +(lo*k).toFixed(3), +(hi*k).toFixed(3)]);
+  if (e.type === 'a') return { title:w.a[0], steps:w.a[2] ? w.a[1]() : scaled(w.a[1]()), test:!!w.a[2] };
+  if (e.type === 'b') return { title:'Grundlage & Trittfrequenz ' + w.b + ' min', steps:scaled(cadenceRide(w.b)) };
+  if (e.type === 'long') return { title:'Lange Ausfahrt ' + w.long + ' min', steps:scaled(longRide(w.long)) };
   return { title: e.type === 'yoga' ? 'Yoga zur Erholung' : 'Krafttraining', text:TEXT[e.type] };
 }
 
@@ -295,7 +299,7 @@ const daysAhead = s => Math.round((day(s) - day(today())) / 864e5);
 
 function newPlan(){
   const list = [], start = '2026-12-28';   // Montag
-  WEEKS.forEach((w, week) => [['a',1],['strength',2],['b',3],['long',5],['yoga',6]].forEach(([type, offset]) =>
+  WEEKS.forEach((w, week) => Object.entries(OFFSET).forEach(([type, offset]) =>
     list.push({ id:'w' + week + type, week, type, date:addDays(start, week*7 + offset), place:'drinnen', status:'open' })));
   return list;
 }
@@ -377,7 +381,10 @@ function render(){
       const move = el('input'); move.type = 'date'; move.value = e.date; move.title = 'Verschieben';
       move.onchange = async () => { if (!move.value) return; await unsend(e); e.date = move.value; savePlan(); render(); };
       row.append(el('span',' verschieben: ','muted'), move);
-    } else row.append(button('wieder öffnen', () => { e.status = 'open'; savePlan(); }, 'alt'));
+    } else {
+      row.append(button('wieder öffnen', () => { e.status = 'open'; savePlan(); }, 'alt'));
+      if (ride && !def.test && e.status === 'done' && !e.feel && daysAhead(e.date) >= -7) c.append(feelRow(e));
+    }
     c.append(row); list.append(c);
   });
   $('bMore').textContent = showAll ? 'Nur die nächsten zwei Wochen' : 'Ganzen Plan zeigen';
@@ -462,15 +469,13 @@ function finish(){
   ['bGo','bSkip','bLess','bMoreInt','bEnd'].forEach(id => $(id).disabled = true);
   $('wName').textContent = 'Training beendet'; $('stepHint').textContent = ''; $('stepName').textContent = r.e.result || 'Weniger als 1 Minute, nicht gespeichert.';
   ['target','stepLeft','totalLeft'].forEach(id => $(id).textContent = '–'); $('next').textContent = '';
+  if (!r.test && !r.e.repeat && r.samples.length > 60) $('next').append(feelRow(r.e));
   render();
 }
 async function setFtp(value){
   if (!(value >= 50 && value <= 500)){ $('ftp').value = store.get('ftp') || 140; return; }
-  $('ftp').value = value; store.set('ftp', value);
-  for (const e of plan.filter(e => e.sent && e.status === 'open' && daysAhead(e.date) >= 0)){
-    await unsend(e);
-    if (!e.sent) try { await upload(e); } catch(err){ log(err.message); }
-  }
+  $('ftp').value = value; store.set('ftp', value); store.set('adjust', '1');
+  await resend();
   render();
 }
 
@@ -487,7 +492,7 @@ $('bMore').onclick = () => { showAll = !showAll; render(); };
 // Sicherung ohne Anmeldedaten
 $('bExport').onclick = async () => {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (k === 'plan' || k === 'ftp' || k === 'goal') data[k] = localStorage.getItem(k); }
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (['plan','ftp','goal','adjust','mass'].includes(k)) data[k] = localStorage.getItem(k); }
   data.rides = await allRides();
   data.routes = await allRoutes();
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' }));
@@ -496,7 +501,7 @@ $('bExport').onclick = async () => {
 $('bImport').onchange = async ev => {
   try {
     const data = JSON.parse(await ev.target.files[0].text());
-    Object.entries(data).forEach(([k,v]) => { if (k === 'plan' || k === 'ftp' || k === 'goal' || k.startsWith('ride:')) store.set(k, v); });
+    Object.entries(data).forEach(([k,v]) => { if (['plan','ftp','goal','adjust','mass'].includes(k) || k.startsWith('ride:')) store.set(k, v); });
     for (const r of data.rides || []) await putRide(r);
     for (const r of data.routes || []) await putRoute(r);
     location.reload();
@@ -789,7 +794,7 @@ function spark(f){
   const box = el('div', null, 'spark');
   const v = (f ? f.series : []).slice(-90);
   if (v.length < 2){ box.append(el('div', 'Fitnesskurve', 'muted'), el('div', 'Noch zu wenig Daten', 'muted')); return box; }
-  const now = v[v.length-1], diff = now - v[Math.max(0, v.length-15)], color = diff >= 0 ? '#4ade80' : '#f87171';
+  const now = v[v.length-1], raw = now - v[Math.max(0, v.length-15)], diff = Math.abs(raw) < .05 ? 0 : raw, color = diff >= 0 ? '#4ade80' : '#f87171';
   const lo = Math.min(...v), span = Math.max(5, Math.max(...v) - lo);
   const line = v.map((y, i) => (i / (v.length-1) * 100).toFixed(1) + ',' + (95 - (y-lo) / span * 90).toFixed(1)).join(' ');
   box.innerHTML = '<div><span class="num">' + Math.round(now) + '</span> <span style="color:' + color + '">' + (diff >= 0 ? '▲ +' : '▼ ') + diff.toFixed(1).replace('.', ',') + '</span></div>' +
@@ -824,8 +829,7 @@ async function renderHome(){
     lines.push(['Fitness ' + f.ctl + ' · Ermüdung ' + f.atl + ' · Form ' + (form > 0 ? '+' : '') + form]);
     lines.push([f.days < 42 ? 'Die Werte sind noch nicht aussagekräftig: erst ' + f.days + ' Tage Daten, sinnvoll ab etwa 6 Wochen.' : form < -20 ? 'Du bist stark ermüdet, plane Erholung ein.' : form > 5 ? 'Du bist gut erholt.' : 'Belastung und Erholung sind im normalen Bereich.', 'muted']);
   } else lines.push(['Noch keine Fahrten gespeichert.', 'muted']);
-  const fc = card('Deine Fitness', ...lines), left = el('div'), wrap = el('div', null, 'fitrow');
-  left.append(...fc.childNodes); wrap.append(left, spark(f)); fc.append(wrap);
+  withArt(card('Deine Fitness', ...lines), spark(f));
 
   const g = goal(), longest = since(42).reduce((m, r) => Math.max(m, r.summary.dur / 3600), 0);
   const due = plan.filter(e => ['a','b','long'].includes(e.type) && daysAhead(e.date) < 0 && daysAhead(e.date) >= -28);
@@ -833,15 +837,18 @@ async function renderHome(){
   const c = card('Ziel: ' + g.name + ' (' + g.km + ' km)' + (g.date ? ' am ' + day(g.date).toLocaleDateString('de-DE') : ''), o,
     ['Längste Fahrt in 6 Wochen: ' + (longest ? hms(Math.round(longest*3600)) : '–')],
     ['Plan, letzte 4 Wochen: ' + (due.length ? due.filter(e => e.status === 'done').length + ' von ' + due.length + ' Radeinheiten erledigt' : 'noch keine Einheit fällig')],
-    ['Grobe Faustregel, gerechnet mit 22 km/h. Der jetzige 8-Wochen-Plan endet bei 150 Minuten und muss danach verlängert werden.', 'muted']);
+    ['Grobe Faustregel, gerechnet mit 22 km/h. ' + (g.date ? 'Der Plan reicht bis zur Tour.' : 'Mit einem Termin verlängert sich der Plan bis zur Tour.'), 'muted']);
   const edit = el('div'), name = el('input'), km = el('input'), date = el('input');
   name.value = g.name; km.type = 'number'; km.value = g.km; km.style.width = '7ch'; date.type = 'date'; date.value = g.date;
-  edit.append(name, ' ', km, ' km ', date, button2('Ziel speichern', () => { store.set('goal', JSON.stringify({ name:name.value || g.name, km:Number(km.value) || g.km, date:date.value })); renderHome(); }, 'alt'));
+  edit.append(name, ' ', km, ' km ', date, button2('Ziel speichern', () => { store.set('goal', JSON.stringify({ name:name.value || g.name, km:Number(km.value) || g.km, date:date.value })); extendPlan(); render(); renderHome(); }, 'alt'));
   const det = el('details'); det.append(el('summary', 'Ziel ändern', 'muted'), edit); c.append(det);
+  withArt(c, goalArt(g, longest));
 
   const next = plan.filter(e => e.status === 'open' && daysAhead(e.date) >= 0).sort((a,b) => a.date.localeCompare(b.date))[0];
-  if (next) card('Als Nächstes', [day(next.date).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'2-digit' }) + ': ' + definition(next).title])
-    .append(button2('Zum Plan', () => tab('plan'), ''));
+  if (next){
+    const nc = card('Als Nächstes', [day(next.date).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'2-digit' }) + ': ' + definition(next).title]);
+    nc.append(button2('Zum Plan', () => tab('plan'), '')); withArt(nc, nextArt(next));
+  }
 
   const acts = rides.map(r => ({ when:r.start, text:r.name + ' · ' + hms(r.summary.dur) + (r.summary.dist !== null ? ' · ' + de(r.summary.dist) + ' km' : ''), id:r.id }))
     .concat(plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength')).map(e => ({ when:day(e.date).toISOString(), text:definition(e).title })))
@@ -858,6 +865,7 @@ const WHY = {
   'Ramp-Test':'Die Leistung steigt jede Minute, bis du nicht mehr kannst. Aus deiner besten Minute wird dein FTP geschätzt. Komm ausgeruht und fahre ehrlich bis zum Ende, aber brich bei Schwindel oder Schmerzen in der Brust sofort ab.',
   'Sweet Spot':'Knapp unter der Schwelle (etwa 85-93 % FTP). Das hebt deine Dauerleistung mit überschaubarer Ermüdung.',
   'Schwelle':'Nahe an deinem FTP. Damit lernst du, ein hohes Tempo länger zu halten, etwa an Anstiegen.',
+  'Aktivierung':'Kurz und spritzig vor der Tour: Die Beine bleiben wach, ohne zu ermüden.',
   'Erholung':'Eine leichtere Einheit, damit sich der Körper an die letzten Wochen anpasst. Bewusst nicht härter fahren.',
   'Grundlage':'Ruhiges Fahren mit Trittfrequenzwechseln trainiert Ausdauer und einen runden Tritt.',
   'Lange':'Die wichtigste Einheit für dein Ziel: Ausdauer, Fettstoffwechsel und Sitzfleisch. Fahre so locker, dass du in ganzen Sätzen sprechen könntest, und iss und trink unterwegs.'
@@ -1179,12 +1187,95 @@ function initRoutes(){
   $('difficulty').value = store.get('difficulty') || '1'; $('difficulty').onchange = () => store.set('difficulty', $('difficulty').value);
 }
 
+
+// ---------- Plan bis zur Tour ----------
+const PLAN_START = '2026-12-28';
+const OFFSET = { a:1, strength:2, b:3, long:5, yoga:6 };
+const needMinutes = km => Math.round(km / 22 * .75 * 60 / 15) * 15;
+// Ergänzt ab Woche 9: 3 Aufbauwochen, 1 Erholungswoche, vor der Tour 2 Wochen weniger
+function extendPlan(){
+  const g = goal();
+  // bisher offene Verlängerung verwerfen und neu berechnen
+  plan = plan.filter(e => e.week < WEEKS.length || e.status !== 'open' || e.sent);
+  if (!g.date){ savePlan(); return; }
+  const tour = Math.floor(Math.round((day(g.date) - day(PLAN_START)) / 864e5) / 7);
+  const target = needMinutes(g.km), have = new Set(plan.map(e => e.id));
+  let long = 150, nr = 0;
+  for (let week = WEEKS.length; week <= tour && week < 80; week++){
+    const rest = tour - week, recovery = week % 4 === 3 && rest > 2;
+    if (!recovery && rest > 2) long = Math.min(target, Math.round(long * 1.1 / 15) * 15);
+    const hard = [['Sweet Spot 3 × 12 min',3,12,.85,.92,4], ['Schwelle 4 × 8 min',4,8,.95,1.0,4], ['Sweet Spot 2 × 20 min',2,20,.85,.92,5]][nr % 3];
+    const p = recovery || rest === 1 ? { a:['Erholung 3 × 4 min',3,4,.75,.80,3], b:45, long:Math.round(long * .65 / 15) * 15 }
+      : rest === 0 ? { a:['Aktivierung 4 × 2 min',4,2,.90,1.0,3], b:30, long:0 }
+      : rest === 2 ? { a:hard, b:60, long:Math.round(long * .75 / 15) * 15 }
+      : { a:hard, b:60, long };
+    if (!recovery && rest > 1) nr++;
+    Object.entries(OFFSET).forEach(([type, offset]) => {
+      const id = 'w' + week + type, date = addDays(PLAN_START, week*7 + offset);
+      if (have.has(id) || date >= g.date || (type === 'long' && !p.long)) return;
+      plan.push({ id, week, type, date, p, place: type === 'long' ? 'draussen' : 'drinnen', status:'open' });
+    });
+  }
+  savePlan();
+}
+const weekOf = e => e.p ? { a:[e.p.a[0], () => intervals(...e.p.a.slice(1))], b:e.p.b, long:e.p.long } : WEEKS[e.week];
+
+// ---------- Rückmeldung nach dem Training ----------
+const adjust = () => Number(store.get('adjust')) || 1;
+async function resend(){
+  for (const e of plan.filter(e => e.sent && e.status === 'open' && daysAhead(e.date) >= 0)){
+    await unsend(e);
+    if (!e.sent) try { await upload(e); } catch(err){ log(err.message); }
+  }
+}
+async function feel(e, value){
+  e.feel = value; savePlan();
+  const change = { leicht:.02, passend:0, hart:-.03 }[value];
+  if (change){ store.set('adjust', Math.max(.85, Math.min(1.1, adjust() + change)).toFixed(2)); await resend(); }
+  render();
+}
+function feelRow(e){
+  const row = el('div', 'Wie war’s? ');
+  [['leicht','zu leicht'], ['passend','passend'], ['hart','zu hart']].forEach(([v, label]) => row.append(button2(label, async () => {
+    row.textContent = 'Danke!' + (v === 'passend' ? '' : ' Die nächsten Radeinheiten werden etwas ' + (v === 'hart' ? 'leichter.' : 'härter.'));
+    await feel(e, v);
+  }, 'alt')));
+  return row;
+}
+
+// ---------- Grafiken der Startseite ----------
+function goalArt(g, longest){
+  const box = el('div', null, 'spark'), need = needMinutes(g.km) / 60, share = Math.min(1, longest / need);
+  // Punkt auf der Bergstraße (Bézierkurve) entsprechend dem Fortschritt
+  const P = [[8,88],[55,92],[30,40],[88,24]], t = share;
+  const at2 = k => (1-t)**3*P[0][k] + 3*(1-t)**2*t*P[1][k] + 3*(1-t)*t*t*P[2][k] + t**3*P[3][k];
+  const weeks = g.date ? Math.max(0, Math.ceil((day(g.date) - day(today())) / 6048e5)) : null;
+  box.innerHTML = '<div><span class="num">' + Math.round(share*100) + ' %</span></div><svg viewBox="0 0 100 100">' +
+    '<path d="M0 100L34 46L50 66L76 22L100 62V100Z" fill="#1e293b"/><path d="M68 36L76 22L84 36L78 33L74 38Z" fill="#e5e7eb"/>' +
+    '<path d="M8 88C55 92 30 40 88 24" fill="none" stroke="#9ca3af" stroke-width="3" stroke-dasharray="5 4"/>' +
+    '<path d="M88 24V6" stroke="#fff" stroke-width="2"/><path d="M88 6L72 10L88 15Z" fill="#ef4444"/>' +
+    '<circle cx="' + at2(0).toFixed(1) + '" cy="' + at2(1).toFixed(1) + '" r="6" fill="#4ade80" stroke="#fff" stroke-width="2"/></svg>' +
+    '<div class="muted" style="font-size:12px">der nötigen Fahrtdauer<br>' + (weeks === null ? 'Termin fehlt noch' : 'noch ' + weeks + ' Wochen') + '</div>';
+  return box;
+}
+const ICONS = {
+  ride:'<g fill="none" stroke="#60a5fa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="68" r="18"/><circle cx="78" cy="68" r="18"/><path d="M22 68L38 40H68L50 68H22M50 68L34 32M68 40L78 68M68 40L64 30H73Q79 32 74 37M28 32H40"/></g>',
+  yoga:'<g fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="20" r="8" fill="#c084fc" stroke="none"/><path d="M50 36V62M50 42L30 56L18 62M50 42L70 56L82 62M50 62L24 76L62 80M50 62L76 76L38 80"/></g>',
+  strength:'<g fill="#fbbf24"><rect x="30" y="46" width="40" height="8"/><rect x="20" y="30" width="11" height="40" rx="4"/><rect x="69" y="30" width="11" height="40" rx="4"/><rect x="9" y="38" width="9" height="24" rx="4"/><rect x="82" y="38" width="9" height="24" rx="4"/></g>'
+};
+function nextArt(e){
+  const box = el('div', null, 'spark'), kind = e.type === 'yoga' || e.type === 'strength' ? e.type : 'ride';
+  box.innerHTML = '<svg viewBox="0 0 100 100">' + ICONS[kind] + '</svg><div class="muted" style="font-size:12px;text-align:center">' + ({ride:'Radfahren', yoga:'Yoga', strength:'Krafttraining'})[kind] + '</div>';
+  return box;
+}
+function withArt(card, art){ const left = el('div'), wrap = el('div', null, 'fitrow'); left.append(...card.childNodes); wrap.append(left, art); card.append(wrap); }
+
 async function init(){
   $('redirect').textContent = REDIRECT;
   $('ftp').value = store.get('ftp') || 140;
   $('ftp').onchange = () => setFtp(Number($('ftp').value));
   $('bWahoo').onclick = login;
-  loadPlan(); render();
+  loadPlan(); extendPlan(); render();
   $('bSync').onclick = async () => { const b = $('bSync'); b.disabled = true; $('histMsg').textContent = 'Lade …';
     try { await syncWahoo(); await renderHistory(); } catch(e){ log(e.message); $('histMsg').textContent = e.message; } b.disabled = false; };
   $('fitFile').onchange = async ev => { await importFit([...ev.target.files]); ev.target.value = ''; };
