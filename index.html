@@ -39,7 +39,8 @@
   <button data-tab="route" class="alt">Strecke</button>
   <button data-tab="hist" class="alt">Historie</button>
   <button data-tab="setup" class="alt">Einstellungen</button>
-  <button data-tab="train" class="alt">Training</button>
+  <button data-tab="train" class="alt" hidden>▶ Training läuft</button>
+  <button data-tab="ex" class="alt" hidden>▶ Übung läuft</button>
 </nav>
 
 <section id="tab-home"><div id="home"></div><div id="version"></div></section>
@@ -47,7 +48,7 @@
 <section id="tab-plan" hidden>
   <div id="banner"></div>
   <div id="list"></div>
-  <button id="bMore" class="alt">Ganzen Plan zeigen</button>
+  <button id="bMore" class="alt">Ganzen Plan zeigen</button> <button id="bDone" class="alt">Erledigte anzeigen</button>
 </section>
 
 <section id="tab-train" hidden>
@@ -80,6 +81,7 @@
     <div id="routeList"></div>
   </div>
   <div id="routeRide" hidden>
+    <button id="rBack" class="alt">← andere Strecke wählen</button>
     <h2 id="routeName"></h2>
     <div id="routeMap"></div>
     <svg id="profile" viewBox="0 0 1000 100" preserveAspectRatio="none"></svg>
@@ -191,7 +193,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.8 · 30.12.2026, 01:35 Uhr';
+const VERSION = '0.9 · 31.12.2026, 00:00 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -303,7 +305,7 @@ function newPlan(){
     list.push({ id:'w' + week + type, week, type, date:addDays(start, week*7 + offset), place:'drinnen', status:'open' })));
   return list;
 }
-let plan, showAll = false;
+let plan, showAll = false, showDone = false;
 function loadPlan(){ try { plan = JSON.parse(store.get('plan')); } catch(e){ plan = null; } if (!Array.isArray(plan)){ plan = newPlan(); savePlan(); } }
 function savePlan(){ store.set('plan', JSON.stringify(plan)); }
 const ftp = () => Number($('ftp').value) || 140;
@@ -350,7 +352,9 @@ function render(){
     }));
     $('banner').append(c);
   }
-  const rows = plan.filter(e => showAll || (daysAhead(e.date) >= -7 && daysAhead(e.date) <= 13));
+  const wantsFeel = e => e.status === 'done' && !e.feel && ['a','b','long'].includes(e.type) && !definition(e).test && daysAhead(e.date) >= -7;
+  const rows = plan.filter(e => e.status !== 'open' ? showDone || wantsFeel(e) : showAll || (daysAhead(e.date) >= -7 && daysAhead(e.date) <= 13));
+  $('bDone').textContent = showDone ? 'Erledigte ausblenden' : 'Erledigte anzeigen';
   if (!rows.length) list.append(el('div','Keine Einheiten in diesem Zeitraum.','card'));
   rows.forEach(e => {
     const def = definition(e), d = daysAhead(e.date), ride = !!def.steps;
@@ -399,6 +403,8 @@ const targetWatts = () => Math.round(stepWatts(run.steps[run.i]) * run.factor);
 function tab(name){
   document.querySelectorAll('[data-tab]').forEach(b => b.className = b.dataset.tab === name ? '' : 'alt');
   ['home','plan','train','hist','setup','ex','route'].forEach(t => $('tab-' + t).hidden = t !== name);
+  document.querySelector('[data-tab=train]').hidden = !run;
+  document.querySelector('[data-tab=ex]').hidden = !ex;
   if (name === 'home') renderHome();
   if (name === 'route'){ if (rr && rmap) setTimeout(() => rmap.invalidateSize(), 50); else renderRoutes().catch(e => log(e.message)); }
 }
@@ -488,6 +494,7 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => tab(b.dat
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ((run && run.running) || (rr && rr.running))) lockScreen(); });
 window.addEventListener('beforeunload', e => { if ((run && run.samples.length) || (rr && rr.t)) e.preventDefault(); });
 $('bMore').onclick = () => { showAll = !showAll; render(); };
+$('bDone').onclick = () => { showDone = !showDone; render(); };
 
 // Sicherung ohne Anmeldedaten
 $('bExport').onclick = async () => {
@@ -841,7 +848,7 @@ async function renderHome(){
   const edit = el('div'), name = el('input'), km = el('input'), date = el('input');
   name.value = g.name; km.type = 'number'; km.value = g.km; km.style.width = '7ch'; date.type = 'date'; date.value = g.date;
   edit.append(name, ' ', km, ' km ', date, button2('Ziel speichern', () => { store.set('goal', JSON.stringify({ name:name.value || g.name, km:Number(km.value) || g.km, date:date.value })); extendPlan(); render(); renderHome(); }, 'alt'));
-  const det = el('details'); det.append(el('summary', 'Ziel ändern', 'muted'), edit); c.append(det);
+  edit.hidden = true; c.append(button2('✎ Ziel und Termin ändern', () => { edit.hidden = !edit.hidden; }, 'alt'), edit);
   withArt(c, goalArt(g, longest));
 
   const next = plan.filter(e => e.status === 'open' && daysAhead(e.date) >= 0).sort((a,b) => a.date.localeCompare(b.date))[0];
@@ -1178,6 +1185,7 @@ function initRoutes(){
   $('routeFile').onchange = async ev => { try { await importRoute([...ev.target.files]); } catch(e){ $('routeMsg').textContent = e.message; } ev.target.value = ''; };
   $('rGo').onclick = toggleRoute;
   $('rEnd').onclick = () => { if (!rr.t || confirm('Fahrt beenden?')) finishRoute(); };
+  $('rBack').onclick = () => $('rEnd').onclick();
   $('rSim').onclick = () => setMode('sim'); $('rErg').onclick = () => setMode('erg');
   const change = d => { if (rr.w){ return; } rr.watts = Math.max(50, Math.min(400, rr.watts + d)); drawRoute(); if (rr.running) sendRoute(); };
   $('rLess').onclick = () => change(-10); $('rMore').onclick = () => change(10);
