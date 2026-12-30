@@ -20,11 +20,12 @@
   .card.done{opacity:.55} .card.today{outline:2px solid #2563eb}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
-  #routeMap{height:300px;border-radius:12px;margin:6px 0} #profile{width:100%;height:80px;display:block} .small .val{font-size:2.2rem}
+  #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
   .fitrow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start} .spark{flex:0 0 190px;height:190px;box-sizing:border-box;background:#111;border:1px solid #333;border-radius:18px;padding:10px;display:flex;flex-direction:column}
   .spark svg{flex:1;width:100%;min-height:0;margin:6px 0} .spark .num{font-size:2rem;font-weight:700} #version{font-size:11px;color:#666;text-align:center;margin-top:16px}
   #splash{position:fixed;inset:0;z-index:2000;background:#0e0f13;display:flex;justify-content:center;transition:opacity .4s}
   #splash img{height:100%;max-width:100%;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+  #map3d{height:42vh;border-radius:12px;margin:6px 0;overflow:hidden;background:linear-gradient(#5b8fd6,#cfe2f7 45%,#222 46%)} #map3d .maplibregl-ctrl-attrib{color:#000}
   .muted{color:#999} .warn{color:#fbbf24}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
   .box{background:#1f1f1f;border-radius:12px;padding:10px;text-align:center}
@@ -91,7 +92,9 @@
   <div id="routeRide" hidden>
     <button id="rBack" class="alt">← andere Strecke wählen</button>
     <h2 id="routeName"></h2>
+    <div><button id="view-2d">Karte</button><button id="view-sat" class="alt">3D Luftbild</button><button id="view-map" class="alt">3D Karte</button></div>
     <div id="routeMap"></div>
+    <div id="map3d" hidden></div>
     <svg id="profile" viewBox="0 0 1000 100" preserveAspectRatio="none"></svg>
     <div class="grid small"><div class="box">Leistung (W)<div class="val" id="rPower">–</div></div><div class="box">Tempo (km/h)<div class="val" id="rSpeed">–</div></div><div class="box">Steigung<div class="val" id="rGrade">–</div></div><div class="box">Puls<div class="val" id="rHr">–</div></div><div class="box">Trittfrequenz<div class="val" id="rCad">–</div></div><div class="box">km gefahren<div class="val" id="rDone">–</div></div><div class="box">km übrig<div class="val" id="rLeft">–</div></div><div class="box">Zeit<div class="val" id="rTime">–</div></div></div>
     <button id="rGo" class="big on">Start</button>
@@ -201,7 +204,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.10 · 31.12.2026, 00:10 Uhr';
+const VERSION = '0.11 · 31.12.2026, 00:25 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -1118,6 +1121,7 @@ function chooseRoute(route){
     rmap.setView([route.pts[0][0], route.pts[0][1]], 14);
   }
   setMode('sim');
+  heading = 0; setView(store.get('view') || '2d');
 }
 const routeTarget = () => Math.round(rr.w ? stepWatts(rr.w.steps[rr.i]) : rr.watts);
 function setMode(mode){
@@ -1148,6 +1152,7 @@ function drawRoute(){
   const line = r.pts.filter((_, i) => i % step === 0 || i === r.pts.length-1).map(p => (p[3] / r.length * 1000).toFixed(1) + ',' + (95 - (p[2]-lo) / span * 85).toFixed(1)).join(' ');
   const x = rr.m / r.length * 1000;
   $('profile').innerHTML = '<polygon points="0,100 ' + line + ' 1000,100" fill="#374151"/><rect x="0" y="96" width="' + x + '" height="4" fill="#16a34a"/><rect x="' + x + '" y="0" width="3" height="100" fill="#fff"/>';
+  if (rr.running) camera(true);
   if (marker){ marker.setLatLng([pos[0], pos[1]]); if (rr.running) rmap.panTo([pos[0], pos[1]], { animate:false }); }
 }
 function routeTick(){
@@ -1179,7 +1184,7 @@ async function toggleRoute(){
 }
 function finishRoute(){
   if (!rr) return;
-  const r = rr; rr = null; clearInterval(r.timer); send([0x08, 0x01]); if (wake){ wake.release(); wake = null; }
+  const r = rr; rr = null; clearInterval(r.timer); remove3d(); send([0x08, 0x01]); if (wake){ wake.release(); wake = null; }
   if (r.data.s.length > 60){
     const start = new Date(Date.now() - r.t * 1000).toISOString();
     const e = r.finished && plan.find(x => x.id === r.finished.id);
@@ -1192,6 +1197,7 @@ function finishRoute(){
 function initRoutes(){
   $('routeFile').onchange = async ev => { try { await importRoute([...ev.target.files]); } catch(e){ $('routeMsg').textContent = e.message; } ev.target.value = ''; };
   $('rGo').onclick = toggleRoute;
+  ['2d','sat','map'].forEach(v => $('view-' + v).onclick = () => setView(v));
   $('rEnd').onclick = () => { if (!rr.t || confirm('Fahrt beenden?')) finishRoute(); };
   $('rBack').onclick = () => $('rEnd').onclick();
   $('rSim').onclick = () => setMode('sim'); $('rErg').onclick = () => setMode('erg');
@@ -1285,6 +1291,71 @@ function nextArt(e){
   return box;
 }
 function withArt(card, art){ const left = el('div'), wrap = el('div', null, 'fitrow'); left.append(...card.childNodes); wrap.append(left, art); card.append(wrap); }
+
+
+// ---------- 3D-Ansicht ----------
+const GL = 'https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl';
+let glLib = null, map3d = null, heading = 0;
+function loadGl(){
+  return glLib || (glLib = new Promise((ok, no) => {
+    const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = GL + '.css';
+    const js = document.createElement('script'); js.src = GL + '.js';
+    js.onload = () => ok(); js.onerror = () => { glLib = null; no(new Error('3D-Bibliothek nicht geladen (Internet?)')); };
+    document.head.append(css, js);
+  }));
+}
+const TILES = {
+  sat:{ tiles:['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg'], maxzoom:14,
+    attribution:'<a href="https://s2maps.eu">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2024)' },
+  map:{ tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], maxzoom:18, attribution:'© OpenStreetMap-Mitwirkende' }
+};
+function bearing(a, b){
+  const r = Math.PI / 180, y = Math.sin((b[1]-a[1])*r) * Math.cos(b[0]*r);
+  const x = Math.cos(a[0]*r) * Math.sin(b[0]*r) - Math.sin(a[0]*r) * Math.cos(b[0]*r) * Math.cos((b[1]-a[1])*r);
+  return Math.atan2(y, x) / r;
+}
+const pointAt = p => ({ type:'Feature', geometry:{ type:'Point', coordinates:[p[1], p[0]] } });
+function remove3d(){ if (map3d){ map3d.remove(); map3d = null; } }
+function camera(smooth){
+  if (!map3d || !rr) return;
+  const here = at(rr.route, rr.m), ahead = at(rr.route, Math.min(rr.route.length, rr.m + 120));
+  if (metres(here, ahead) > 5){
+    const want = bearing(here, ahead), turn = ((want - heading + 540) % 360) - 180;
+    heading += smooth ? turn * .35 : turn;   // weich in Kurven drehen
+  }
+  const view = { center:[here[1], here[0]], bearing:heading, pitch:70, zoom:15 };
+  if (smooth) map3d.easeTo({ ...view, duration:1000, easing:t => t }); else map3d.jumpTo(view);
+  const src = map3d.getSource('me'); if (src) src.setData(pointAt(here));
+}
+async function setView(view){
+  store.set('view', view);
+  ['2d','sat','map'].forEach(v => $('view-' + v).className = v === view ? 'on' : 'alt');
+  remove3d();
+  const flat = view === '2d';
+  $('map3d').hidden = flat; $('routeMap').hidden = !flat || !window.L;
+  if (flat){ if (rmap) setTimeout(() => { rmap.invalidateSize(); if (rr) { const p = at(rr.route, rr.m); rmap.panTo([p[0], p[1]], { animate:false }); } }, 50); return; }
+  try {
+    await loadGl(); if (!rr || map3d) return;
+    const route = rr.route;
+    map3d = new maplibregl.Map({ container:'map3d', maxPitch:80, pitch:70, zoom:15, center:[route.pts[0][1], route.pts[0][0]],
+      style:{ version:8,
+        sources:{
+          base:{ type:'raster', tileSize:256, ...TILES[view] },
+          dem:{ type:'raster-dem', tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding:'terrarium', tileSize:256, maxzoom:13, attribution:'Höhendaten: Mapzen/AWS' },
+          route:{ type:'geojson', data:{ type:'Feature', geometry:{ type:'LineString', coordinates:route.pts.map(p => [p[1], p[0]]) } } },
+          me:{ type:'geojson', data:pointAt(route.pts[0]) }
+        },
+        layers:[
+          { id:'base', type:'raster', source:'base' },
+          { id:'route', type:'line', source:'route', paint:{ 'line-color':'#ff0a78', 'line-width':6 }, layout:{ 'line-cap':'round', 'line-join':'round' } },
+          { id:'me', type:'circle', source:'me', paint:{ 'circle-radius':11, 'circle-color':'#06f0d0', 'circle-stroke-color':'#fff', 'circle-stroke-width':3 } }
+        ],
+        terrain:{ source:'dem', exaggeration:1.2 }
+      } });
+    map3d.on('load', () => camera(false));
+    camera(false);
+  } catch(e){ log('3D: ' + e.message); alert('Die 3D-Ansicht geht gerade nicht: ' + e.message); setView('2d'); }
+}
 
 async function init(){
   $('redirect').textContent = REDIRECT;
