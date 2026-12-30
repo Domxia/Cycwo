@@ -16,7 +16,7 @@
   .card{background:#1f1f1f;border-radius:12px;padding:12px;margin:10px 0}
   .card.done{opacity:.55} .card.today{outline:2px solid #2563eb}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
-  .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:280px}
+  .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
   .muted{color:#999} .warn{color:#fbbf24}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
   .box{background:#1f1f1f;border-radius:12px;padding:10px;text-align:center}
@@ -844,7 +844,7 @@ const FIG = {
   birddog:{ h:[46,56], b:['60,64 116,68 146,68 180,66','62,66 36,58 14,52'], f:['66,66 68,108','116,70 112,106 140,108'] },
   ytw:{ h:[46,82], b:['58,92 112,104 170,106','60,92 38,76 18,66'], f:['66,100 90,108'] },
   cat:{ h:[44,82], b:['58,74 82,46 108,54 122,70','60,76 60,108','122,70 120,106 150,108'] },
-  cow:{ h:[42,46], b:['58,62 88,78 122,68','60,62 60,108','122,68 120,106 150,108'] },
+  cow:{ h:[42,46], b:['58,62 80,76 100,78 122,68','60,62 60,108','122,68 120,106 150,108'] },
   dog:{ h:[70,84], b:['74,72 116,34 150,106','74,72 48,106 30,108'] },
   low:{ h:[88,16], b:['90,28 96,70 132,74 134,108','90,34 112,48 126,70'], f:['96,70 70,104 30,108'] },
   half:{ h:[138,48], b:['126,56 84,70 122,90 166,106','124,58 128,84 134,104'], f:['84,70 80,106 46,108'] },
@@ -852,10 +852,32 @@ const FIG = {
   cobra:{ h:[54,46], b:['62,58 74,84 104,104 176,106','64,62 56,88 46,106'] },
   twist:{ h:[100,14], b:['100,26 100,64','100,32 62,34 30,36','100,32 138,34 170,36','100,64 138,62 134,96'], f:['100,64 130,78 116,106'], top:true }
 };
+// Ausgangsstellung jeder Figur (gleiche Punktzahl je Linie wie oben)
+const FROM = {
+  bridge:{ h:[30,100], b:['40,103 80,106 112,80 130,108','46,104 90,108'] },
+  lunge:{ h:[100,12], b:['100,24 100,62 102,86 102,108','100,30 96,48 100,62'], f:['100,62 98,86 96,108'] },
+  plank:{ h:[42,94], b:['54,102 108,106 164,108','56,102 56,108 34,108'] },
+  side:{ h:[46,70], b:['56,78 108,106 166,108','58,80 58,106 82,108','58,80 90,92 106,102'] },
+  birddog:{ h:[46,56], b:['60,64 116,68 112,106 140,108','62,66 62,88 62,108'], f:['66,66 68,108','116,70 112,106 140,108'] },
+  ytw:{ h:[46,94], b:['58,100 112,106 170,108','60,100 38,104 16,108'], f:['66,104 90,108'] },
+  dog:{ h:[50,54], b:['64,64 118,68 118,106','64,64 62,106 44,108'] },
+  low:{ h:[68,20], b:['70,32 74,74 112,76 134,108','70,38 90,56 112,75'], f:['74,74 66,106 30,108'] },
+  half:{ h:[88,14], b:['86,26 84,70 122,90 166,106','86,32 100,52 116,76'], f:['84,70 80,106 46,108'] },
+  figure4:{ h:[26,100], b:['38,104 96,104','96,104 144,82 130,92','46,104 70,108 94,108'], f:['96,104 122,74 134,108'] },
+  cobra:{ h:[46,96], b:['60,102 80,105 104,106 176,108','62,102 76,88 56,108'] },
+  twist:{ h:[100,14], b:['100,26 100,64','100,32 62,34 30,36','100,32 138,34 170,36','100,64 110,90 106,114'], f:['100,64 90,90 94,114'] }
+};
+FROM.cat = FIG.cow; FROM.cow = FIG.cat;
+// Ablauf: Ausgangsstellung -> Endstellung, kurz halten, zurück
+function animate(attr, from, to){
+  return '<animate attributeName="' + attr + '" values="' + [from, from, to, to, from].join(';') + '" keyTimes="0;0.15;0.45;0.8;1" dur="4.5s" repeatCount="indefinite"/>';
+}
 function figure(key){
-  const f = FIG[key], line = (p, c) => '<polyline points="' + p + '" fill="none" stroke="' + c + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>';
+  const f = FIG[key], a = FROM[key];
+  const line = (p, q, c) => '<polyline points="' + p + '" fill="none" stroke="' + c + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' + animate('points', q, p) + '</polyline>';
   return '<svg viewBox="0 0 200 120" class="figure">' + (f.top ? '' : '<line x1="5" y1="115" x2="195" y2="115" stroke="#555" stroke-width="2"/>') +
-    (f.f || []).map(p => line(p, '#777')).join('') + f.b.map(p => line(p, '#eee')).join('') + '<circle cx="' + f.h[0] + '" cy="' + f.h[1] + '" r="10" fill="#eee"/></svg>';
+    (f.f || []).map((p, i) => line(p, a.f[i], '#777')).join('') + f.b.map((p, i) => line(p, a.b[i], '#eee')).join('') +
+    '<circle cx="' + f.h[0] + '" cy="' + f.h[1] + '" r="10" fill="#eee">' + animate('cx', a.h[0], f.h[0]) + animate('cy', a.h[1], f.h[1]) + '</circle></svg>';
 }
 // ---------- Muskelgrafik (vorn links, hinten rechts) ----------
 const MUSCLES = {
@@ -913,15 +935,18 @@ function showExercise(){
   const pics = el('div', null, 'pics'), a = el('div', null, 'card'), b = el('div', null, 'card'); a.innerHTML = figure(x.fig); b.innerHTML = body(x.main, x.help); pics.append(a, b);
   box.append(pics, el('p', x.how));
   const count = el('div', x.sec ? x.sec + ' s' : x.reps + ' ×', 'val'); box.append(count);
+  const last = ex.i === ex.steps.length - 1;
+  const next = () => {
+    if (!last){ ex.i++; showExercise(); return; }
+    ex.e.status = 'done'; savePlan(); endExercises(); render();
+  };
   if (x.sec) box.append(button2('▶ Timer starten', ev => {
     ev.target.disabled = true; const end = Date.now() + x.sec * 1000;
-    exTimer = setInterval(() => { const left = Math.ceil((end - Date.now()) / 1000); count.textContent = Math.max(0, left) + ' s'; if (left <= 0){ stopClock(); beep(); } }, 200);
-  }, ''));
+    exTimer = setInterval(() => { const left = Math.ceil((end - Date.now()) / 1000); count.textContent = Math.max(0, left) + ' s'; if (left <= 0){ stopClock(); beep(); next(); } }, 200);
+  }, 'big'));
+  box.append(button2(last ? 'Einheit abschließen' : 'Weiter →', next, 'big on'));
   if (ex.i) box.append(button2('← zurück', () => { ex.i--; showExercise(); }, 'alt'));
-  box.append(button2(ex.i < ex.steps.length - 1 ? 'Weiter →' : 'Einheit abschließen', () => {
-    if (ex.i < ex.steps.length - 1){ ex.i++; showExercise(); return; }
-    ex.e.status = 'done'; savePlan(); endExercises(); render();
-  }, 'on'), button2('Abbrechen', () => endExercises(), 'stop'));
+  box.append(button2('Abbrechen', () => endExercises(), 'stop'));
 }
 function endExercises(){ stopClock(); ex = null; if (wake && !(run && run.running)){ wake.release(); wake = null; } $('exercise').textContent = ''; tab('plan'); }
 
