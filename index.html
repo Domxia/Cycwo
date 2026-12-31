@@ -308,7 +308,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.36 · 31.12.2026, 23:52 Uhr';
+const VERSION = '0.37 · 01.01.2027, 00:05 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -397,19 +397,14 @@ const WEEKS = [
   { a:['Sweet Spot 2 × 15 min', () => intervals(2,15,.88,.93,5)],     b:60, long:150 },
   { a:['Erholung 3 × 4 min',    () => intervals(3,4,.75,.80,3)],      b:45, long:90 }
 ];
-// Einleitung für Kraft und Yoga: steht im Plan und auf der Startseite der Übung
-const INTRO = {
-  strength:{ head:'stabil auf dem Rad', time:'Ca. 40 min', text:'Es stärkt Beine und Gesäß für mehr Druck aufs Pedal, dazu Rumpf und oberen Rücken, damit du auch auf langen Fahrten ruhig sitzt. 9 Übungen, 2 Runden. Leg dir Widerstandsband und Kettlebell bereit. Bei Schmerzen abbrechen.' },
-  yoga:{ head:'Erholung nach der Radwoche', time:'Ca. 20 min', text:'Er mobilisiert den Rücken, dehnt Beinrückseiten und Waden, öffnet die vom Sitzen auf dem Rad verkürzte Hüfte und endet ruhig im Liegen. 11 Haltungen, 2 Runden, zum Schluss 2 Minuten Shavasana.' }
-};
-const TEXT = Object.fromEntries(Object.entries(INTRO).map(([k, v]) => [k, v.time + ' · ' + v.head + '. ' + v.text]));
 function definition(e){
   const w = weekOf(e);
   const k = adjust(), scaled = steps => steps.map(([n, sec, lo, hi]) => [n, sec, +(lo*k).toFixed(3), +(hi*k).toFixed(3)]);
   if (e.type === 'a') return { title:w.a[0], steps:w.a[2] ? w.a[1]() : scaled(w.a[1]()), test:!!w.a[2] };
   if (e.type === 'b') return { title:'Grundlage & Trittfrequenz ' + w.b + ' min', steps:scaled(cadenceRide(w.b)) };
   if (e.type === 'long'){ const min = e.long || w.long; return { title:'Lange Ausfahrt ' + min + ' min', steps:scaled(longRide(min)) }; }
-  return { title: e.type === 'yoga' ? 'Yoga zur Erholung' : 'Krafttraining', text:TEXT[e.type] };
+  const pr = program(e);
+  return { title:pr.title, text:pr.time + ' · ' + pr.head + '. ' + pr.text };
 }
 
 // ---------- Kalender ----------
@@ -505,7 +500,7 @@ function render(){
         if (d >= 0) row.append(button('Mit Route', () => planLoop(e), 'alt'));
       }
       if (!ride) row.append(button('▶ Anleitung', () => startExercises(e)));
-      row.append(button('Erledigt', () => { e.status = 'done'; e.doneAt = today(); undo = e; savePlan(); }, 'alt'));
+      row.append(button('Erledigt', () => { if (!ride) e.var = program(e).key; e.status = 'done'; e.doneAt = today(); undo = e; savePlan(); }, 'alt'));
       row.append(button('Fällt aus', async () => { await unsend(e); e.status = 'skipped'; undo = e; savePlan(); }, 'alt'));
       const move = el('input'); move.type = 'date'; move.value = e.date; move.title = 'Verschieben';
       move.onchange = async () => { if (!move.value) return; await unsend(e); e.date = move.value; e.moved = true; savePlan(); render(); };
@@ -1029,12 +1024,12 @@ function rideCard(r){
 function sessionCard(a){ const c = el('div', KINDS[a.kind] + ': ' + a.title, 'card click'); c.onclick = () => showSession(a.session); return c; }
 // Auswertung einer Kraft- oder Yogaeinheit
 function showSession(e){
-  const box = $('rideDetail'), date = e.doneAt || e.date, list = SESSIONS[e.type];
+  const box = $('rideDetail'), date = e.doneAt || e.date, pr = program(e), list = pr.list;
   $('histList').hidden = true; box.hidden = false; box.textContent = '';
   box.append(el('h2', definition(e).title), el('div', day(date).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'long', year:'numeric' }), 'muted'));
   const done = plan.filter(x => x.status === 'done' && x.type === e.type).map(x => x.doneAt || x.date);
   const grid = el('div', null, 'grid');
-  [['Dauer', e.took ? hms(e.took) : '–'], ['Übungen', list.length], ['Runden', 2],
+  [['Dauer', e.took ? hms(e.took) : '–'], ['Übungen', list.length], ['Runden', pr.rounds],
    ['Diesen Monat', done.filter(d => d.slice(0,7) === date.slice(0,7)).length + ' ×'], ['Dieses Jahr', done.filter(d => d.slice(0,4) === date.slice(0,4)).length + ' ×']]
     .forEach(([k, v]) => { const b = el('div', k, 'box'); b.append(el('div', String(v), 'mid')); grid.append(b); });
   box.append(grid);
@@ -1453,6 +1448,11 @@ function hint(name){
 // ---------- Figuren (Seitenansicht, Boden bei y=110) ----------
 // h: Kopf, b: Körper und vordere Gliedmaßen, f: hintere Gliedmaßen
 const FIG = {
+  child:{ h:[56,102], b:['70,102 100,88 136,84','136,84 112,108 152,108','72,102 46,108 22,110'] },
+  pushup:{ h:[44,90], b:['56,96 100,102 134,108 160,90','58,96 80,92 58,110'] },
+  deadbug:{ h:[36,104], b:['50,108 100,108','58,106 36,96 16,90','100,108 134,100 170,96'], f:['62,106 66,70','96,108 116,76 144,80'] },
+  superman:{ h:[50,82], b:['64,90 110,106 176,92','64,90 42,82 20,76'] },
+  bridge1:{ h:[30,100], b:['40,103 92,72 128,75 130,108','46,104 90,108','92,72 126,56 162,42'] },
   savasana:{ h:[34,103], b:['47,106 100,106 136,108 174,108','52,109 96,112'] },
   bridge:{ h:[30,100], b:['40,103 92,72 128,75 130,108','46,104 90,108'] },
   lunge:{ h:[95,18], b:['95,30 97,66 132,76 132,108','95,36 90,52 97,66'], f:['97,66 82,100 54,106'] },
@@ -1505,6 +1505,13 @@ function bell(from, to){
     '<animateTransform attributeName="transform" type="translate" values="' + [at(from), at(from), at(to), at(to), at(from)].join(';') + '" keyTimes="0;0.15;0.45;0.8;1" dur="4.5s" repeatCount="indefinite"/></g>';
 }
 FROM.cat = FIG.cow; FROM.cow = FIG.cat; FROM.savasana = FIG.savasana;
+Object.assign(FROM, {
+  child:{ h:[46,56], b:['60,64 116,68 146,68','116,68 112,108 152,108','62,66 62,88 62,108'] },
+  pushup:{ h:[44,62], b:['56,70 100,88 134,108 160,90','58,70 58,90 58,110'] },
+  deadbug:{ h:[36,104], b:['50,108 100,108','58,106 60,88 58,70','100,108 104,74 136,74'], f:['62,106 66,70','96,108 116,76 144,80'] },
+  superman:{ h:[52,100], b:['66,105 110,106 176,108','66,105 44,108 22,110'] },
+  bridge1:{ h:[30,100], b:['40,103 80,106 112,80 130,108','46,104 90,108','80,106 112,80 146,70'] }
+});
 // Ablauf: Ausgangsstellung -> Endstellung, kurz halten, zurück
 function animate(attr, from, to){
   return '<animate attributeName="' + attr + '" values="' + [from, from, to, to, from].join(';') + '" keyTimes="0;0.15;0.45;0.8;1" dur="4.5s" repeatCount="indefinite"/>';
@@ -1559,16 +1566,58 @@ const SESSIONS = {
 };
 // Abschluss jedes Yoga-Flows, einmal nach der zweiten Runde
 const SAVASANA = X('Shavasana','savasana',[],[],'Auf dem Rücken liegen, Beine leicht geöffnet, Arme neben dem Körper, Handflächen nach oben. Augen schließen, nichts tun, den Atem einfach fließen lassen.',{sec:120});
+// ---------- Welches Programm passt zum Plan? ----------
+const pose = (name, sec) => ({ ...SESSIONS.yoga.concat(EXTRA).find(x => x.name === name), sec });
+const EXTRA = [
+  X('Stellung des Kindes','child',['unterer Rücken'],['oberer Rücken'],'Gesäß Richtung Fersen, Stirn ablegen, Arme nach vorn. Ruhig in den Rücken atmen.',{sec:60}),
+  X('Kniebeuge mit Pause','squat',['Quadrizeps','Gesäß'],['Bauch','unterer Rücken'],'Wie die Kniebeuge, aber unten zwei Sekunden halten. Rücken lang, Knie in Richtung der Zehen.',{reps:10}),
+  X('Glute Bridge einbeinig','bridge1',['Gesäß'],['Beinbeuger','Bauch'],'Rückenlage, ein Fuß aufgestellt, das andere Bein gestreckt. Becken heben und gerade halten. Zu schwer? Dann mit beiden Füßen.',{reps:8, sides:true}),
+  X('Liegestütz auf den Knien','pushup',['Brust'],['Schultern','Bauch'],'Hände unter den Schultern, Knie am Boden, Körper von den Knien bis zum Kopf gerade. Langsam senken und drücken. Leichter geht es mit den Händen an der Wand oder auf einem Tisch.',{reps:8}),
+  X('Dead Bug','deadbug',['Bauch'],['Hüftbeuger'],'Rückenlage, Arme zur Decke, Knie über der Hüfte. Einen Arm und das Gegenbein langsam strecken, der untere Rücken bleibt am Boden. Seiten abwechseln.',{reps:10}),
+  X('Superman','superman',['unterer Rücken','Gesäß'],['oberer Rücken','Schultern'],'Bauchlage. Arme und Beine wenige Zentimeter anheben, kurz halten, ablassen. Blick zum Boden.',{reps:10})
+];
+const YOGA = {
+  huefte:{ title:'Yoga: Hüfte und Beine', head:'Hüfte und Beine nach der langen Ausfahrt', rounds:2, text:'Er mobilisiert den Rücken, dehnt Beinrückseiten und Waden und öffnet die vom Sitzen auf dem Rad verkürzte Hüfte.', list:() => SESSIONS.yoga },
+  mobil:{ title:'Yoga: kurz mobilisieren', head:'locker vor dem harten Tag', rounds:1, text:'Sanfte Bewegung für Rücken und Hüfte ohne langes Dehnen, damit du morgen frisch aufs Rad steigst.',
+    list:() => [pose('Katze & Kuh',64), pose('Herabschauender Hund',30), pose('Tiefer Ausfallschritt',30), pose('Kobra',20), pose('Liegende Drehung',30)] },
+  ruhig:{ title:'Yoga: ruhig erholen', head:'ruhig durch die lockere Woche', rounds:2, text:'Wenige, lange gehaltene Positionen zum Runterkommen.',
+    list:() => [pose('Katze & Kuh',64), pose('Stellung des Kindes',60), pose('Tiefer Ausfallschritt',60), pose('Figur 4 im Liegen',60), pose('Liegende Drehung',60)] }
+};
+const KRAFT = {
+  A:{ title:'Krafttraining A', head:'Beine und Rumpf', text:'Es stärkt Beine und Gesäß für mehr Druck aufs Pedal und den Rumpf, damit du ruhig im Sattel sitzt.', list:() => SESSIONS.strength },
+  B:{ title:'Krafttraining B', head:'Rumpf und Haltung', text:'Mehr für Rumpf, Schultern und Rücken, damit Nacken und Kreuz auf langen Fahrten entlastet werden.',
+    list:() => { const all = SESSIONS.strength.concat(EXTRA);
+      return ['Kniebeuge mit Pause','Kettlebell-Kreuzheben','Glute Bridge einbeinig','Liegestütz auf den Knien','Seitschritte mit Band','Dead Bug','Superman','Rudern mit Band','Unterarmstütz'].map(n => all.find(x => x.name === n)); } }
+};
+// Lockere Wochen und die Tourwoche erkennt man an der harten Radeinheit dieser Woche
+function program(e){
+  const week = weekOf(e).a[0], easy = week.startsWith('Erholung'), taper = week.startsWith('Aktivierung'), done = e.status === 'done' && e.var;
+  if (e.type === 'yoga'){
+    const key = done || (easy || taper ? 'ruhig' : plan.some(x => x.type === 'a' && x.status !== 'skipped' && x.date === addDays(e.date, 1)) ? 'mobil' : 'huefte');
+    const y = YOGA[key], list = y.list();
+    const sec = y.rounds * list.reduce((a, x) => a + x.sec * (x.sides ? 2 : 1), 0) + SAVASANA.sec;
+    const count = list.reduce((a, x) => a + (x.sides ? 2 : 1), 0);
+    return { key, list, rounds:y.rounds, title:y.title, head:y.head, time:'Ca. ' + Math.round(sec / 60) + ' min',
+      text:y.text + ' ' + count + ' Haltungen, ' + (y.rounds === 1 ? '1 Runde' : y.rounds + ' Runden') + ', zum Schluss 2 Minuten Shavasana.' };
+  }
+  const key = done || (e.week % 2 ? 'B' : 'A'), k = KRAFT[key];
+  const rounds = taper ? 1 : !easy && e.week >= 8 ? 3 : 2, more = !easy && !taper && e.week >= 4;
+  const list = k.list().map(x => more ? { ...x, ...(x.reps ? { reps:x.reps + 2 } : { sec:x.sec + 5 }) } : x);
+  const note = taper ? ' Tourwoche: nur eine Runde.' : easy ? ' Lockere Woche: nicht an die Grenze gehen.' : more ? ' Du bist weiter: etwas mehr als zu Beginn.' : '';
+  return { key, list, rounds, title:k.title, head:k.head, time:'Ca. ' + [20, 40, 55][rounds-1] + ' min',
+    text:k.text + ' ' + list.length + ' Übungen, ' + (rounds === 1 ? '1 Runde' : rounds + ' Runden') + '.' + note + ' Leg dir Widerstandsband und Kettlebell bereit. Bei Schmerzen abbrechen.' };
+}
 let ex = null, exTimer = null, audio = null;
 function beep(){ try { const o = audio.createOscillator(); o.connect(audio.destination); o.frequency.value = 880; o.start(); o.stop(audio.currentTime + .25); } catch(e){} }
 function startExercises(e){
   if (run && run.running){ alert('Es läuft gerade ein Radtraining.'); return; }
   const steps = [];
-  for (let round = 1; round <= 2; round++) SESSIONS[e.type].forEach(x => (x.sides ? ['links','rechts'] : ['']).forEach(side => steps.push({ x, side, round })));
+  const pr = program(e);
+  for (let round = 1; round <= pr.rounds; round++) pr.list.forEach(x => (x.sides ? ['links','rechts'] : ['']).forEach(side => steps.push({ x, side, round })));
   // im Yoga-Flow Ausfallschritt und halben Spagat erst links, dann rechts
-  if (e.type === 'yoga') for (let i = 0; i < steps.length - 3; i++) if (steps[i].x.fig === 'low' && steps[i].side === 'links') [steps[i+1], steps[i+2]] = [steps[i+2], steps[i+1]];
+  if (e.type === 'yoga') for (let i = 0; i < steps.length - 3; i++) if (steps[i].x.fig === 'low' && steps[i].side === 'links' && steps[i+2].x.fig === 'half') [steps[i+1], steps[i+2]] = [steps[i+2], steps[i+1]];
   if (e.type === 'yoga') steps.push({ x:SAVASANA, side:'', round:0 });
-  ex = { e, steps, i:0, t0:Date.now() }; try { audio = audio || new AudioContext(); } catch(err){}
+  ex = { e, p:pr, steps, i:0, t0:Date.now() }; try { audio = audio || new AudioContext(); } catch(err){}
   lockScreen(); tab('ex'); showExercise();
 }
 function stopClock(){ clearInterval(exTimer); exTimer = null; }
@@ -1642,7 +1691,7 @@ function showFlow(){
       if (Date.now() < ex.end){ paint(); return; }
       stopClock(); beep(); ex.active += ex.rest; ex.playing = false;
       if (ex.i < ex.steps.length - 1){ ex.i++; ex.rest = ex.steps[ex.i].x.sec * 1000; ex.playing = true; showFlow(); return; }
-      ex.e.status = 'done'; ex.e.doneAt = today(); ex.e.took = Math.round(ex.active / 1000); savePlan(); endExercises(); render();
+      ex.e.var = ex.p.key; ex.e.status = 'done'; ex.e.doneAt = today(); ex.e.took = Math.round(ex.active / 1000); savePlan(); endExercises(); render();
     }, 200);
     paint();
   };
@@ -1655,7 +1704,7 @@ function showFlow(){
   stage.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); stage.onclick(); } };
   const words = () => {
     const w = el('div', null, 'flowinfo');
-    if (!ex.started) w.append(el('b', 'Dein Flow heute: ' + INTRO.yoga.head), el('p', INTRO.yoga.text + ' Antippen der Figur hält den Flow an.'));
+    if (!ex.started) w.append(el('b', 'Dein Flow heute: ' + ex.p.head), el('p', ex.p.text + ' Antippen der Figur hält den Flow an.'));
     else w.append(el('b', stepName(st)), el('p', x.how), el('div', ex.i < ex.steps.length - 1 ? 'Danach: ' + stepName(ex.steps[ex.i+1]) : 'Letzte Haltung', 'muted'));
     return w;
   };
@@ -1669,19 +1718,19 @@ function showExercise(){
   const { x, side, round } = ex.steps[ex.i], box = $('exercise'); box.textContent = '';
   if (!ex.started){
     const flow = el('div', null, 'flow'), info = el('div', null, 'card flowinfo');
-    info.append(el('b', 'Dein Krafttraining heute: ' + INTRO.strength.head), el('p', INTRO.strength.text), el('div', INTRO.strength.time, 'muted'));
+    info.append(el('b', 'Dein Krafttraining heute: ' + ex.p.head), el('p', ex.p.text), el('div', ex.p.time, 'muted'));
     flow.append(info);
     box.append(flow, button2('▶ Training starten', () => { ex.started = true; ex.t0 = Date.now(); showExercise(); }, 'big on'), button2('Zurück', () => endExercises(), 'stop'));
     return;
   }
-  box.append(el('div', 'Übung ' + (ex.i+1) + ' von ' + ex.steps.length + ' · Runde ' + round + ' von 2', 'muted'), el('h2', x.name + (side ? ' (' + side + ')' : '')));
+  box.append(el('div', 'Übung ' + (ex.i+1) + ' von ' + ex.steps.length + ' · Runde ' + round + ' von ' + ex.p.rounds, 'muted'), el('h2', x.name + (side ? ' (' + side + ')' : '')));
   const pics = el('div', null, 'pics'), a = el('div', null, 'card'), b = el('div', null, 'card'); a.innerHTML = figure(x.fig); b.innerHTML = body(x.main, x.help); pics.append(a, b);
   box.append(pics, el('p', x.how));
   const count = el('div', x.sec ? x.sec + ' s' : x.reps + ' ×', 'val'); box.append(count);
   const last = ex.i === ex.steps.length - 1;
   const next = () => {
     if (!last){ ex.i++; showExercise(); return; }
-    ex.e.status = 'done'; ex.e.doneAt = today(); ex.e.took = Math.round((Date.now() - ex.t0) / 1000); savePlan(); endExercises(); render();
+    ex.e.var = ex.p.key; ex.e.status = 'done'; ex.e.doneAt = today(); ex.e.took = Math.round((Date.now() - ex.t0) / 1000); savePlan(); endExercises(); render();
   };
   if (x.sec){ // antippen: starten, pausieren, fortsetzen
     let rest = x.sec * 1000, end = 0;
