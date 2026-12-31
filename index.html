@@ -15,7 +15,7 @@
   body{font-family:system-ui,sans-serif;color:#2d2a22;margin:0 auto;padding:12px;max-width:1100px}
   nav{display:flex;gap:6px;flex-wrap:wrap}
   button{font-size:1rem;padding:11px 16px;border:0;border-radius:10px;background:#1f7a6d;color:#fff;margin:3px;cursor:pointer}
-  button.alt{background:#ecdfc4;color:#2d2a22} button.on{background:#2f8a4a} button.stop{background:#b83a2a} button:disabled{opacity:.4}
+  button.alt{background:#ecdfc4;color:#2d2a22} a.btn{display:inline-block;background:#ecdfc4;color:#2d2a22;border-radius:10px;padding:10px 16px;margin:4px 2px;text-decoration:none} button.on{background:#2f8a4a} button.stop{background:#b83a2a} button:disabled{opacity:.4}
   input,select{font-size:1rem;padding:8px;background:#fffdf8;color:#2d2a22;border:1px solid #d9c9a8;border-radius:8px;color-scheme:light}
   .card{background:#fffaf1;border:1px solid #e2d3b5;border-radius:12px;padding:12px;margin:10px 0}
   .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
@@ -78,6 +78,7 @@
 </script>
 <div id="recover" class="card" hidden><b>Unterbrochene Fahrt gefunden</b><div id="recoverInfo" class="muted"></div>
   <button id="bResume">Fortsetzen</button> <button id="bKeep" class="alt">So speichern</button> <button id="bDrop" class="alt">Verwerfen</button></div>
+<div id="ghWarn" class="card warn" hidden style="cursor:pointer">Der GitHub-Schlüssel wird nicht mehr angenommen, wahrscheinlich ist er abgelaufen. Antippen, um einen neuen einzutragen.</div>
 <div id="lost" hidden></div>
 <nav>
   <button data-tab="home">Start</button>
@@ -181,6 +182,8 @@
     <label class="muted">Privates Repository (name/repository): <input id="ghRepo" autocomplete="off" autocapitalize="off" style="width:24ch"></label><br>
     <label class="muted">Zugangsschlüssel: <input id="ghToken" type="password" autocomplete="off" style="width:24ch"></label><br>
     <button id="ghOn">Verbinden und abgleichen</button> <button id="ghNow" class="alt">Jetzt abgleichen</button> <button id="ghOff" class="alt">Trennen</button>
+    <br><a id="ghNewToken" class="btn alt" target="_blank" rel="noopener">Neuen Schlüssel auf GitHub erzeugen ↗</a>
+    <div class="muted">Dort noch unter „Repository access“ nur dein Daten-Repository auswählen, erzeugen, kopieren und oben einfügen.</div>
     <div id="ghStatus" class="muted"></div></div>
   <div class="card"><b>Sicherung</b><br>
     <button id="bExport" class="alt">Sicherungsdatei speichern</button>
@@ -287,7 +290,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.22 · 31.12.2026, 21:10 Uhr';
+const VERSION = '0.24 · 31.12.2026, 21:30 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -2202,8 +2205,9 @@ async function cloudSync(){
         else await download(await fetchRemote());
       } else delete base.files[path];
     }
+    $('ghWarn').hidden = true;
     syncStatus('Abgeglichen um ' + new Date().toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' }) + ' Uhr: ' + up + ' hochgeladen, ' + down + ' geladen' + (gone ? ', ' + gone + ' gelöscht' : '') + '.');
-  } catch(e){ syncStatus('Abgleich fehlgeschlagen: ' + e.message); log('Abgleich: ' + e.message); }
+  } catch(e){ syncStatus('Abgleich fehlgeschlagen: ' + e.message); log('Abgleich: ' + e.message); if (e.status === 401) $('ghWarn').hidden = false; }
   try { localStorage.setItem('ghBase', JSON.stringify(base)); } catch(e){ log('Abgleich-Stand nicht speicherbar'); }
   if (down || gone) await refreshAll();
   syncing = false;
@@ -2223,6 +2227,12 @@ function showSync(){
   $('ghOff').hidden = $('ghNow').hidden = !ghToken();
 }
 function initSync(){
+  // Vorlage für die GitHub-Seite; der Name braucht Datum und Uhrzeit, weil er nur einmal vergeben werden kann
+  const link = $('ghNewToken');
+  link.onclick = () => { const d = new Date();
+    link.href = 'https://github.com/settings/personal-access-tokens/new?name=' + encodeURIComponent('rad-daten ' + iso(d) + ' ' + pad(d.getHours()) + pad(d.getMinutes())) + '&description=Radtraining%20Abgleich&expires_in=90&contents=write'; };
+  link.onclick();
+  $('ghWarn').onclick = () => navTo('setup');
   $('ghOn').onclick = async () => {
     const repo = $('ghRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git|\/)$/, ''), token = $('ghToken').value.trim() || ghToken();
     if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token){ syncStatus('Bitte Repository als "name/repository" und den Schlüssel eintragen.'); return; }
