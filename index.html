@@ -291,7 +291,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.25 · 31.12.2026, 21:35 Uhr';
+const VERSION = '0.26 · 31.12.2026, 21:40 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -2452,36 +2452,40 @@ async function deleteWahooRoute(id){
   if (changed) savePlan();
 }
 const wahooError = e => /^Wahoo 429/.test(e.message) ? 'Wahoo bremst gerade. Bitte in einigen Minuten noch einmal.' : /^Wahoo 40[13]/.test(e.message) ? 'Wahoo erlaubt das nicht. Bitte Wahoo neu verbinden.' : e.message;
-async function showWahooRoutes(){
+async function showWahooRoutes(note){
   const list = $('wrList'), msg = $('wrMsg'); list.textContent = ''; msg.textContent = 'Lade …';
   try {
     if (!store.get('refresh') && !store.get('access')) throw new Error('Bitte zuerst mit Wahoo verbinden.');
-    const res = await get('/v1/routes'), routes = Array.isArray(res) ? res : res.routes || [];
-    msg.textContent = routes.length ? '' : 'Keine Routen aus dieser App bei Wahoo.';
-    const remove = async (r, row, b) => {
-      b.disabled = true; msg.textContent = 'Lösche …';
-      try { await deleteWahooRoute(r.id); row.remove(); msg.textContent = 'Gelöscht. BOLT synchronisieren.'; return true; }
-      catch(e){ log(e.message); msg.textContent = wahooError(e); b.disabled = false; return false; }
-    };
+    const res = await get('/v1/routes'), all = Array.isArray(res) ? res : res.routes || [];
+    // die neuesten zuerst
+    const stamp = r => Date.parse(r.created_at || r.updated_at || '') || 0;
+    const routes = all.slice().sort((a,b) => stamp(b) - stamp(a) || b.id - a.id).slice(0, 10);
+    msg.textContent = (note ? note + ' ' : '') + (!routes.length ? 'Keine Routen aus dieser App bei Wahoo.' : all.length > 10 ? 'Die neuesten 10 von ' + all.length + ' Routen.' : '');
+    if (!routes.length) return;
+    const del = button2('Ausgewählte löschen', async () => {
+      const chosen = items.filter(([, box]) => box.checked);
+      if (!confirm(chosen.length === 1 ? '1 Route bei Wahoo löschen?' : chosen.length + ' Routen bei Wahoo löschen?')) return;
+      del.disabled = true; msg.textContent = 'Lösche …';
+      let done = 0;
+      try {
+        for (const [r] of chosen){ await deleteWahooRoute(r.id); done++; }
+        await showWahooRoutes(done + ' gelöscht. BOLT synchronisieren.');
+      } catch(e){ log(e.message); await showWahooRoutes(done + ' gelöscht, dann Abbruch: ' + wahooError(e)); }
+    }, 'alt');
     const items = routes.map(r => {
-      const row = el('div'), text = (r.name || 'Route ' + r.id) + (r.distance ? ' · ' + de(Math.round(r.distance / 100) / 10) + ' km' : '') + ' ';
-      const b = button2('Löschen', async () => { if (confirm('„' + (r.name || r.id) + '“ bei Wahoo löschen?')) await remove(r, row, b); }, 'alt');
-      row.append(el('span', text), b); list.append(row); return [r, row, b];
+      const row = el('label'), box = document.createElement('input');
+      box.type = 'checkbox'; box.onchange = () => del.disabled = !items.some(([, b]) => b.checked);
+      row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px 0;cursor:pointer';
+      box.style.cssText = 'width:22px;height:22px;flex:none';
+      row.append(box, el('span', (r.name || 'Route ' + r.id) + (r.distance ? ' · ' + de(Math.round(r.distance / 100) / 10) + ' km' : '') + (stamp(r) ? ' · ' + new Date(stamp(r)).toLocaleDateString('de-DE') : '')));
+      list.append(row); return [r, box];
     });
-    if (items.length > 1){
-      const all = button2('Alle löschen', async () => {
-        if (!confirm('Alle Routen dieser App bei Wahoo löschen?')) return;
-        all.disabled = true;
-        for (const [r, row, b] of items) if (row.isConnected && !await remove(r, row, b)) break;
-        all.disabled = false;
-      }, 'alt');
-      list.append(all);
-    }
-  } catch(e){ log(e.message); msg.textContent = wahooError(e); }
+    del.disabled = true; list.append(del);
+  } catch(e){ log(e.message); msg.textContent = (note ? note + ' ' : '') + wahooError(e); }
 }
 
 function initLoop(){
-  $('wrShow').onclick = showWahooRoutes;
+  $('wrShow').onclick = () => showWahooRoutes();
   $('homeHere').onclick = locateHome; $('homeType').onclick = typeHome;
   $('loopGo').onclick = newLoop; $('loopAgain').onclick = newLoop;
   $('loopSave').onclick = async () => { await putRoute(loop); await renderRoutes(); $('loopMsg').textContent = 'Gespeichert, steht jetzt unten in der Liste.'; };
