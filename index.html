@@ -177,7 +177,8 @@
   </div>
   <div class="card"><b>FTP</b> <input id="ftp" type="number" min="50" max="500" style="width:6ch"> W</div>
   <div class="card"><b>Wahoo / BOLT</b><br><button id="bWahoo">Mit Wahoo verbinden</button>
-    <div class="muted">Redirect-Adresse: <code id="redirect"></code></div></div>
+    <div class="muted">Redirect-Adresse: <code id="redirect"></code></div>
+    <button id="wrShow" class="alt">Routen bei Wahoo verwalten</button> <span id="wrMsg" class="muted"></span><div id="wrList"></div></div>
   <div class="card"><b>Geräte-Abgleich (GitHub)</b><br>
     <label class="muted">Privates Repository (name/repository): <input id="ghRepo" autocomplete="off" autocapitalize="off" style="width:24ch"></label><br>
     <label class="muted">Zugangsschlüssel: <input id="ghToken" type="password" autocomplete="off" style="width:24ch"></label><br>
@@ -290,7 +291,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.24 · 31.12.2026, 21:30 Uhr';
+const VERSION = '0.25 · 31.12.2026, 21:35 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -311,7 +312,7 @@ async function request(path, options){
   catch(e){ throw new Error('Keine Antwort lesbar (' + e.message + '). Entweder kein Internet oder Wahoo blockiert den Browser-Zugriff (CORS). Schritt: ' + path); }
   const text = await res.text();
   if (!res.ok) throw new Error('Wahoo ' + res.status + ' bei ' + path + ': ' + text.slice(0,300));
-  return JSON.parse(text);
+  return text ? JSON.parse(text) : {};
 }
 async function login(){
   const verifier = random(), state = random();
@@ -2441,7 +2442,46 @@ function planLoop(e){
   $('loopCard').scrollIntoView();
   newLoop();
 }
+// ---------- Routen bei Wahoo löschen ----------
+async function deleteWahooRoute(id){
+  try { await request('/v1/routes/' + id, { method:'DELETE', headers:{ Authorization:'Bearer ' + await accessToken() } }); }
+  catch(e){ if (!/^Wahoo 404/.test(e.message)) throw e; } // schon weg
+  for (const r of await allRoutes()) if (String(r.wahooId) === String(id)){ delete r.wahooId; await putRoute(r); }
+  let changed = false;
+  plan.forEach(e => { if (String(e.routeId) === String(id)){ delete e.routeId; changed = true; } });
+  if (changed) savePlan();
+}
+const wahooError = e => /^Wahoo 429/.test(e.message) ? 'Wahoo bremst gerade. Bitte in einigen Minuten noch einmal.' : /^Wahoo 40[13]/.test(e.message) ? 'Wahoo erlaubt das nicht. Bitte Wahoo neu verbinden.' : e.message;
+async function showWahooRoutes(){
+  const list = $('wrList'), msg = $('wrMsg'); list.textContent = ''; msg.textContent = 'Lade …';
+  try {
+    if (!store.get('refresh') && !store.get('access')) throw new Error('Bitte zuerst mit Wahoo verbinden.');
+    const res = await get('/v1/routes'), routes = Array.isArray(res) ? res : res.routes || [];
+    msg.textContent = routes.length ? '' : 'Keine Routen aus dieser App bei Wahoo.';
+    const remove = async (r, row, b) => {
+      b.disabled = true; msg.textContent = 'Lösche …';
+      try { await deleteWahooRoute(r.id); row.remove(); msg.textContent = 'Gelöscht. BOLT synchronisieren.'; return true; }
+      catch(e){ log(e.message); msg.textContent = wahooError(e); b.disabled = false; return false; }
+    };
+    const items = routes.map(r => {
+      const row = el('div'), text = (r.name || 'Route ' + r.id) + (r.distance ? ' · ' + de(Math.round(r.distance / 100) / 10) + ' km' : '') + ' ';
+      const b = button2('Löschen', async () => { if (confirm('„' + (r.name || r.id) + '“ bei Wahoo löschen?')) await remove(r, row, b); }, 'alt');
+      row.append(el('span', text), b); list.append(row); return [r, row, b];
+    });
+    if (items.length > 1){
+      const all = button2('Alle löschen', async () => {
+        if (!confirm('Alle Routen dieser App bei Wahoo löschen?')) return;
+        all.disabled = true;
+        for (const [r, row, b] of items) if (row.isConnected && !await remove(r, row, b)) break;
+        all.disabled = false;
+      }, 'alt');
+      list.append(all);
+    }
+  } catch(e){ log(e.message); msg.textContent = wahooError(e); }
+}
+
 function initLoop(){
+  $('wrShow').onclick = showWahooRoutes;
   $('homeHere').onclick = locateHome; $('homeType').onclick = typeHome;
   $('loopGo').onclick = newLoop; $('loopAgain').onclick = newLoop;
   $('loopSave').onclick = async () => { await putRoute(loop); await renderRoutes(); $('loopMsg').textContent = 'Gespeichert, steht jetzt unten in der Liste.'; };
