@@ -25,6 +25,7 @@
   .stage .muscle{position:absolute;left:16px;top:14px;font-size:.85rem} .muscle div{display:flex;align-items:center;gap:6px} .muscle span{width:11px;height:11px;border-radius:9px}
   .stage .clock{position:absolute;right:18px;top:8px;text-align:right} .clock b{display:block;font-size:2.6rem;line-height:1.15;font-variant-numeric:tabular-nums} .clock small{color:#6f6552}
   .stage .overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:128px;height:128px;border-radius:50%;background:rgba(31,122,109,.55);color:#fff;font-size:3.2rem;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .stage .breath{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:1.5rem;font-weight:700;color:#5d4696;pointer-events:none}
   .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
@@ -306,7 +307,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.31 · 31.12.2026, 23:10 Uhr';
+const VERSION = '0.34 · 31.12.2026, 23:40 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -396,8 +397,8 @@ const WEEKS = [
   { a:['Erholung 3 × 4 min',    () => intervals(3,4,.75,.80,3)],      b:45, long:90 }
 ];
 const TEXT = {
-  strength:'Ca. 40 min, 2 Runden mit 10-kg-Kettlebell: Goblet Squat, Kreuzheben, Swing, Glute Bridge, Ausfallschritt, Unterarmstütz, Seitstütz, Bird Dog, Rudern. Bei Schmerzen abbrechen.',
-  yoga:'Ca. 20 min, 2 Runden: Katze-Kuh, herabschauender Hund, tiefer Ausfallschritt, halber Spagat, Kobra, Figur 4, liegende Drehung. Sanft dehnen, nichts erzwingen.'
+  strength:'Ca. 40 min, 2 Runden, meist mit dem eigenen Körper, dazu Band und Kettlebell: Kniebeuge, Kreuzheben, Seitschritte, Glute Bridge, Ausfallschritt, Unterarmstütz, Seitstütz, Bird Dog, Rudern. Bei Schmerzen abbrechen.',
+  yoga:'Ca. 20 min, 2 Runden: Katze und Kuh im Atemwechsel, herabschauender Hund, tiefer Ausfallschritt, halber Spagat, Kobra, Figur 4, liegende Drehung, zum Schluss 2 min Shavasana. Sanft dehnen, nichts erzwingen.'
 };
 function definition(e){
   const w = weekOf(e);
@@ -1028,6 +1029,7 @@ function showSession(e){
   const muscles = el('div', null, 'card'); muscles.append(el('b', 'Trainierte Muskeln')); const pic = el('div'); pic.innerHTML = body(main, help); pic.style.textAlign = 'center'; muscles.append(pic);
   const what = el('div', null, 'card'); what.append(el('b', 'Übungen dieser Einheit'));
   list.forEach(x => what.append(el('div', x.name + ' · ' + (x.sec ? x.sec + ' s' : x.reps + ' ×') + (x.sides ? ' je Seite' : ''))));
+  if (e.type === 'yoga') what.append(el('div', 'Zum Abschluss: Shavasana · 2 min'));
   box.append(muscles, what);
   window.scrollTo(0, 0);
 }
@@ -1437,6 +1439,7 @@ function hint(name){
 // ---------- Figuren (Seitenansicht, Boden bei y=110) ----------
 // h: Kopf, b: Körper und vordere Gliedmaßen, f: hintere Gliedmaßen
 const FIG = {
+  savasana:{ h:[34,103], b:['47,106 100,106 136,108 174,108','52,109 96,112'] },
   bridge:{ h:[30,100], b:['40,103 92,72 128,75 130,108','46,104 90,108'] },
   lunge:{ h:[95,18], b:['95,30 97,66 132,76 132,108','95,36 90,52 97,66'], f:['97,66 82,100 54,106'] },
   plank:{ h:[42,68], b:['54,76 108,88 164,106','56,77 56,106 34,108'] },
@@ -1450,7 +1453,9 @@ const FIG = {
   half:{ h:[138,48], b:['126,56 84,70 122,90 166,106','124,58 128,84 134,104'], f:['84,70 80,106 46,108'] },
   figure4:{ h:[26,100], b:['38,104 96,104','96,104 142,86 115,62','46,104 76,86 106,72'], f:['96,104 112,60 158,66'] },
   cobra:{ h:[54,46], b:['62,58 74,84 104,104 176,106','64,62 56,88 46,106'] },
-  squat:{ h:[108,40], b:['104,52 82,84 116,86 100,108','104,58 112,78 120,62'], k:[122,64] },
+  squat:{ h:[108,40], b:['104,52 82,84 116,86 100,108','104,58 122,66 142,64'] },
+  sidestep:{ h:[100,24], b:['100,36 100,70 82,88 74,110','100,70 118,88 126,110','100,42 84,58 98,62','100,42 116,58 102,62'], band:'82,88 118,88' },
+  bandrow:{ h:[68,42], b:['68,56 74,106 118,108 164,108','68,62 50,84 82,84'], band:'82,84 164,102' },
   deadlift:{ h:[100,14], b:['100,26 98,64 100,86 96,108','100,30 102,50 104,68'], k:[104,78] },
   swing:{ h:[100,14], b:['100,26 98,64 100,86 96,108','100,30 122,34 142,36'], k:[152,38] },
   row:{ h:[142,42], b:['128,50 82,64 104,84 96,108','126,52 102,46 112,66'], f:['128,50 150,70 154,86','154,88 154,108'], k:[112,74] },
@@ -1472,7 +1477,9 @@ const FROM = {
   twist:{ h:[100,14], b:['100,26 100,64','100,32 62,34 30,36','100,32 138,34 170,36','100,64 110,90 106,114'], f:['100,64 90,90 94,114'] }
 };
 Object.assign(FROM, {
-  squat:{ h:[100,14], b:['100,26 100,64 102,86 100,108','100,30 108,48 114,34'], k:[118,36] },
+  squat:{ h:[100,14], b:['100,26 100,64 102,86 100,108','100,30 102,48 104,66'] },
+  sidestep:{ h:[100,20], b:['100,32 100,66 92,88 90,110','100,66 108,88 110,110','100,38 84,54 98,58','100,38 116,54 102,58'], band:'92,88 108,88' },
+  bandrow:{ h:[78,44], b:['76,58 74,106 118,108 164,108','76,64 102,76 128,84'], band:'128,84 164,102' },
   deadlift:{ h:[138,40], b:['126,50 80,70 102,90 96,108','122,52 118,74 116,90'], k:[116,100] },
   swing:{ h:[138,40], b:['126,50 80,70 102,90 96,108','122,52 102,70 84,82'], k:[76,88] },
   row:{ h:[142,42], b:['128,50 82,64 104,84 96,108','126,52 126,72 126,88'], f:['128,50 150,70 154,86','154,88 154,108'], k:[126,96] }
@@ -1483,7 +1490,7 @@ function bell(from, to){
   return '<g transform="translate(' + at(to).replace(' ', ',') + ')"><path d="M-5 -3Q-6 -12 0 -12T5 -3" fill="none" stroke="#1f7a6d" stroke-width="3"/><circle cy="2" r="8" fill="#1f7a6d"/>' +
     '<animateTransform attributeName="transform" type="translate" values="' + [at(from), at(from), at(to), at(to), at(from)].join(';') + '" keyTimes="0;0.15;0.45;0.8;1" dur="4.5s" repeatCount="indefinite"/></g>';
 }
-FROM.cat = FIG.cow; FROM.cow = FIG.cat;
+FROM.cat = FIG.cow; FROM.cow = FIG.cat; FROM.savasana = FIG.savasana;
 // Ablauf: Ausgangsstellung -> Endstellung, kurz halten, zurück
 function animate(attr, from, to){
   return '<animate attributeName="' + attr + '" values="' + [from, from, to, to, from].join(';') + '" keyTimes="0;0.15;0.45;0.8;1" dur="4.5s" repeatCount="indefinite"/>';
@@ -1493,7 +1500,7 @@ function figure(key){
   const line = (p, q, c) => '<polyline points="' + p + '" fill="none" stroke="' + c + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' + animate('points', q, p) + '</polyline>';
   return '<svg viewBox="0 0 200 120" class="figure">' + (f.top ? '' : '<line x1="5" y1="115" x2="195" y2="115" stroke="#c3b293" stroke-width="2"/>') +
     (f.f || []).map((p, i) => line(p, a.f[i], '#a89a80')).join('') + f.b.map((p, i) => line(p, a.b[i], '#3d382d')).join('') +
-    '<circle cx="' + f.h[0] + '" cy="' + f.h[1] + '" r="10" fill="#3d382d">' + animate('cx', a.h[0], f.h[0]) + animate('cy', a.h[1], f.h[1]) + '</circle>' + (f.k ? bell(a.k, f.k) : '') + '</svg>';
+    '<circle cx="' + f.h[0] + '" cy="' + f.h[1] + '" r="10" fill="#3d382d">' + animate('cx', a.h[0], f.h[0]) + animate('cy', a.h[1], f.h[1]) + '</circle>' + (f.band ? '<polyline points="' + f.band + '" fill="none" stroke="#c2528b" stroke-width="4" stroke-linecap="round">' + animate('points', a.band, f.band) + '</polyline>' : '') + (f.k ? bell(a.k, f.k) : '') + '</svg>';
 }
 // ---------- Muskelgrafik (vorn links, hinten rechts) ----------
 const MUSCLES = {
@@ -1516,19 +1523,18 @@ function body(main, help){
 const X = (name, fig, main, help, how, o) => ({ name, fig, main, help, how, ...o });
 const SESSIONS = {
   strength:[
-    X('Goblet Squat','squat',['Quadrizeps','Gesäß'],['Bauch','oberer Rücken'],'10-kg-Kettlebell mit beiden Händen vor der Brust halten. Gesäß nach hinten unten, Knie in Richtung der Zehen, Rücken lang. Aus den Fersen hochdrücken.',{reps:12}),
-    X('Kettlebell-Kreuzheben','deadlift',['Gesäß','Beinbeuger'],['unterer Rücken','oberer Rücken'],'Kettlebell zwischen den Füßen. Aus der Hüfte nach hinten beugen, Rücken gerade, dann Hüfte nach vorn strecken und aufrichten.',{reps:12}),
-    X('Kettlebell-Swing','swing',['Gesäß','Beinbeuger'],['unterer Rücken','Bauch','Schultern'],'Erst üben, wenn das Kreuzheben sicher sitzt. Kettlebell zwischen die Beine schwingen, dann die Hüfte kräftig strecken. Der Schwung kommt aus der Hüfte, nicht aus den Armen.',{reps:15}),
-    X('Glute Bridge','bridge',['Gesäß'],['Beinbeuger','unterer Rücken'],'Rückenlage, Füße hüftbreit aufgestellt. Becken heben, bis Knie, Hüfte und Schultern eine Linie bilden. Oben kurz halten, langsam ablassen.',{reps:12}),
+    X('Kniebeuge','squat',['Quadrizeps','Gesäß'],['Bauch','oberer Rücken'],'Füße etwas weiter als hüftbreit. Gesäß nach hinten unten, Knie in Richtung der Zehen, Rücken lang, aus den Fersen hochdrücken. Anfangs ohne Gewicht. Wenn alle Wiederholungen sauber gelingen, kannst du die Kettlebell vor der Brust halten.',{reps:12}),
+    X('Kettlebell-Kreuzheben','deadlift',['Gesäß','Beinbeuger'],['unterer Rücken','oberer Rücken'],'Zuerst die Bewegung ein paarmal ohne Gewicht üben. Kettlebell zwischen den Füßen, aus der Hüfte nach hinten beugen, Rücken gerade, dann die Hüfte nach vorn strecken und aufrichten.',{reps:10}),
+    X('Seitschritte mit Band','sidestep',['Gesäß'],['Quadrizeps'],'Band knapp über die Knie, leicht in die Hocke. Kleine Schritte zur Seite und zurück, das Band bleibt gespannt, die Knie zeigen nach vorn. Zählung je Richtung.',{reps:10}),
+    X('Glute Bridge','bridge',['Gesäß'],['Beinbeuger','unterer Rücken'],'Rückenlage, Füße hüftbreit aufgestellt. Becken heben, bis Knie, Hüfte und Schultern eine Linie bilden. Oben kurz halten, langsam ablassen. Wer mag, legt das Band über die Knie und drückt sie leicht nach außen.',{reps:12}),
     X('Ausfallschritt','lunge',['Quadrizeps','Gesäß'],['Beinbeuger','Waden'],'Großer Schritt nach vorn, hinteres Knie Richtung Boden. Vorderes Knie bleibt über dem Fuß, Oberkörper aufrecht.',{reps:10, sides:true}),
     X('Unterarmstütz','plank',['Bauch'],['Schultern','Gesäß'],'Ellbogen unter den Schultern. Körper gerade wie ein Brett, Bauch und Gesäß anspannen, weiteratmen.',{sec:30}),
     X('Seitstütz','side',['seitliche Bauchmuskeln'],['Schultern','Gesäß'],'Ellbogen unter der Schulter, Hüfte anheben, Körper in einer Linie. Leichter geht es mit abgelegtem unteren Knie.',{sec:20, sides:true}),
     X('Bird Dog','birddog',['unterer Rücken','Gesäß'],['Bauch','Schultern'],'Vierfüßlerstand. Gegenüberliegenden Arm und Bein strecken, Becken ruhig halten, kurz halten, wechseln.',{reps:10, sides:true}),
-    X('Einarmiges Rudern','row',['breiter Rückenmuskel','oberer Rücken'],['Schultern','Bauch'],'Eine Hand auf Stuhl oder Bank stützen, Rücken waagerecht. Kettlebell mit der anderen Hand zur Hüfte ziehen, Schulter nicht aufdrehen.',{reps:10, sides:true})
+    X('Rudern mit Band','bandrow',['breiter Rückenmuskel','oberer Rücken'],['Schultern','Bauch'],'Sitzend, Beine fast gestreckt, Band sicher um beide Fußsohlen. Ellbogen eng am Körper nach hinten ziehen, Schulterblätter zusammen, langsam zurück. Vorher das Band auf Risse prüfen.',{reps:12})
   ],
   yoga:[
-    X('Katze','cat',['unterer Rücken','oberer Rücken'],['Bauch'],'Vierfüßlerstand. Beim Ausatmen den Rücken rund machen, Kinn zur Brust.',{sec:30}),
-    X('Kuh','cow',['Bauch'],['Brust','unterer Rücken'],'Beim Einatmen das Brustbein nach vorn und den Blick leicht anheben. Sanft ins Hohlkreuz.',{sec:30}),
+    X('Katze & Kuh','cat',['unterer Rücken','oberer Rücken','Bauch'],['Brust'],'Vierfüßlerstand. Im Wechsel mit dem Atem: beim Einatmen Bauch sinken lassen und Blick leicht heben (Kuh), beim Ausatmen den Rücken rund machen, Kinn zur Brust (Katze).',{sec:64, breath:true}),
     X('Herabschauender Hund','dog',['Beinbeuger','Waden'],['Schultern','breiter Rückenmuskel'],'Hüfte nach hinten oben schieben, Rücken lang. Knie dürfen gebeugt sein, Fersen ziehen Richtung Boden.',{sec:45}),
     X('Tiefer Ausfallschritt','low',['Hüftbeuger'],['Quadrizeps'],'Hinteres Knie ablegen, Hüfte sanft nach vorn und unten schieben. Gesäß leicht anspannen.',{sec:45, sides:true}),
     X('Halber Spagat','half',['Beinbeuger'],['Waden'],'Vorderes Bein strecken, Zehen anziehen, mit geradem Rücken aus der Hüfte nach vorn neigen.',{sec:45, sides:true}),
@@ -1537,6 +1543,8 @@ const SESSIONS = {
     X('Liegende Drehung','twist',['unterer Rücken'],['seitliche Bauchmuskeln','Brust'],'Rückenlage, Arme zur Seite, beide Knie langsam zu einer Seite sinken lassen. Schultern bleiben unten. (Ansicht von oben.)',{sec:45, sides:true})
   ]
 };
+// Abschluss jedes Yoga-Flows, einmal nach der zweiten Runde
+const SAVASANA = X('Shavasana','savasana',[],[],'Auf dem Rücken liegen, Beine leicht geöffnet, Arme neben dem Körper, Handflächen nach oben. Augen schließen, nichts tun, den Atem einfach fließen lassen.',{sec:120});
 let ex = null, exTimer = null, audio = null;
 function beep(){ try { const o = audio.createOscillator(); o.connect(audio.destination); o.frequency.value = 880; o.start(); o.stop(audio.currentTime + .25); } catch(e){} }
 function startExercises(e){
@@ -1545,6 +1553,7 @@ function startExercises(e){
   for (let round = 1; round <= 2; round++) SESSIONS[e.type].forEach(x => (x.sides ? ['links','rechts'] : ['']).forEach(side => steps.push({ x, side, round })));
   // im Yoga-Flow Ausfallschritt und halben Spagat erst links, dann rechts
   if (e.type === 'yoga') for (let i = 0; i < steps.length - 3; i++) if (steps[i].x.fig === 'low' && steps[i].side === 'links') [steps[i+1], steps[i+2]] = [steps[i+2], steps[i+1]];
+  if (e.type === 'yoga') steps.push({ x:SAVASANA, side:'', round:0 });
   ex = { e, steps, i:0, t0:Date.now() }; try { audio = audio || new AudioContext(); } catch(err){}
   lockScreen(); tab('ex'); showExercise();
 }
@@ -1575,6 +1584,13 @@ function morphLine(a, b){
   return [A, B].map(l => l.map(p => p.join(',')).join(' '));
 }
 // einmaliger Übergang von der vorigen Haltung in die neue, dann halten
+function breathFigure(){
+  const a = FIG.cat, b = FIG.cow;
+  const loop = (attr, x, y) => '<animate attributeName="' + attr + '" values="' + x + ';' + y + ';' + x + '" dur="8s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.5;1" keySplines=".4 0 .6 1;.4 0 .6 1"/>';
+  return '<svg viewBox="0 0 200 120"><line x1="5" y1="115" x2="195" y2="115" stroke="#c3b293" stroke-width="2"/>' +
+    a.b.map((p, i) => { const [x, y] = morphLine(p, b.b[i]); return '<polyline points="' + x + '" fill="none" stroke="#3d382d" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' + loop('points', x, y) + '</polyline>'; }).join('') +
+    '<circle cx="' + a.h[0] + '" cy="' + a.h[1] + '" r="10" fill="#3d382d">' + loop('cx', a.h[0], b.h[0]) + loop('cy', a.h[1], b.h[1]) + '</circle></svg>';
+}
 function flowFigure(prev, key){
   const to = FIG[key], from = prev ? FIG[prev] : FROM[key];
   const move = (attr, a, b) => '<animate attributeName="' + attr + '" values="' + a + ';' + b + '" dur="1.8s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/>';
@@ -1591,14 +1607,16 @@ function showFlow(){
   const st = ex.steps[ex.i], { x } = st, box = $('exercise'); box.textContent = '';
   const flow = el('div', null, 'flow'), stage = el('div', null, 'card stage'), info = el('div', null, 'flowinfo');
   const chips = (list, color) => list.map(m => '<div><span style="background:' + color + '"></span>' + m + '</div>').join('');
-  stage.innerHTML = '<div class="pose">' + (ex.started ? flowFigure(ex.i ? ex.steps[ex.i-1].x.fig : null, x.fig) : flowFigure(x.fig, x.fig)) + '</div>' +
+  stage.innerHTML = '<div class="pose">' + (x.breath && ex.started ? breathFigure() : ex.started ? flowFigure(ex.i ? ex.steps[ex.i-1].x.fig : null, x.fig) : flowFigure(x.fig, x.fig)) + '</div>' +
     '<div class="muscle">' + chips(x.main, '#ef4444') + chips(x.help, '#f59e0b') + '</div><div class="clock"><b></b><small></small></div>' +
-    '<div class="overlay"></div>' + (ex.started ? '<div class="count muted">' + (ex.i+1) + ' von ' + ex.steps.length + ' · Runde ' + st.round + '</div>' : '') +
+    '<div class="overlay"></div>' + (x.breath && ex.started ? '<div class="breath"></div>' : '') + (ex.started ? '<div class="count muted">' + (ex.i+1) + ' von ' + ex.steps.length + (st.round ? ' · Runde ' + st.round : ' · Abschluss') + '</div>' : '') +
     '<div class="bar" style="width:' + (ex.started ? (ex.i+1) / ex.steps.length * 100 : 0) + '%"></div>';
   stage.setAttribute('role', 'button'); stage.tabIndex = 0;
   const total = ex.steps.reduce((a, s) => a + s.x.sec, 0);
   const paint = () => {
     const left = ex.playing ? Math.max(0, Math.ceil((ex.end - Date.now()) / 1000)) : Math.ceil(ex.rest / 1000);
+    const word = stage.querySelector('.breath');
+    if (word) word.textContent = (x.sec * 1000 - (ex.playing ? ex.end - Date.now() : ex.rest)) % 8000 < 4000 ? 'Einatmen · Kuh' : 'Ausatmen · Katze';
     stage.querySelector('.clock b').textContent = minSec(ex.started ? left : total);
     stage.querySelector('.clock small').textContent = !ex.started ? 'ganzer Flow' : ex.playing ? 'diese Haltung' : 'pausiert';
     const o = stage.querySelector('.overlay'); o.hidden = ex.playing; o.textContent = ex.started ? '❚❚' : '▶';
@@ -1623,7 +1641,7 @@ function showFlow(){
   stage.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); stage.onclick(); } };
   const words = () => {
     const w = el('div', null, 'flowinfo');
-    if (!ex.started) w.append(el('b', 'Dein Flow heute: Erholung nach der Radwoche'), el('p', 'Er mobilisiert den Rücken, dehnt Beinrückseiten und Waden, öffnet die vom Sitzen auf dem Rad verkürzte Hüfte und endet ruhig im Liegen. ' + ex.steps.length / 2 + ' Haltungen, 2 Runden. Antippen der Figur hält den Flow an.'));
+    if (!ex.started) w.append(el('b', 'Dein Flow heute: Erholung nach der Radwoche'), el('p', 'Er mobilisiert den Rücken, dehnt Beinrückseiten und Waden, öffnet die vom Sitzen auf dem Rad verkürzte Hüfte und endet ruhig im Liegen. ' + (ex.steps.length - 1) / 2 + ' Haltungen, 2 Runden, zum Schluss 2 Minuten Shavasana. Antippen der Figur hält den Flow an.'));
     else w.append(el('b', stepName(st)), el('p', x.how), el('div', ex.i < ex.steps.length - 1 ? 'Danach: ' + stepName(ex.steps[ex.i+1]) : 'Letzte Haltung', 'muted'));
     return w;
   };
