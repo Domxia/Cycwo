@@ -18,7 +18,14 @@
   button.alt{background:#ecdfc4;color:#2d2a22} a.btn{display:inline-block;background:#ecdfc4;color:#2d2a22;border-radius:10px;padding:10px 16px;margin:4px 2px;text-decoration:none} button.on{background:#2f8a4a} button.stop{background:#b83a2a} button:disabled{opacity:.4}
   input,select{font-size:1rem;padding:8px;background:#fffdf8;color:#2d2a22;border:1px solid #d9c9a8;border-radius:8px;color-scheme:light}
   .card{background:#fffaf1;border:1px solid #e2d3b5;border-radius:12px;padding:12px;margin:10px 0}
-  .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
+  #exercise button.big{width:55%}
+  .flow{width:72%} @media (orientation:portrait){.flow{width:100%}}
+  .stage{position:relative;height:min(58vh,520px);min-height:320px;padding:0;overflow:hidden;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+  .stage .pose{position:absolute;left:0;right:0;top:64px;bottom:34px} .stage svg{width:100%;height:100%}
+  .stage .muscle{position:absolute;left:16px;top:14px;font-size:.85rem} .muscle div{display:flex;align-items:center;gap:6px} .muscle span{width:11px;height:11px;border-radius:9px}
+  .stage .clock{position:absolute;right:18px;top:8px;text-align:right} .clock b{display:block;font-size:2.6rem;line-height:1.15;font-variant-numeric:tabular-nums} .clock small{color:#6f6552}
+  .stage .overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:128px;height:128px;border-radius:50%;background:rgba(31,122,109,.55);color:#fff;font-size:3.2rem;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
   #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
@@ -47,11 +54,19 @@
   #lost{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#b45309;color:#fff;border-radius:10px;padding:12px;text-align:center}
   .goalart{cursor:pointer;flex:0 0 auto} .goalart .spark{width:190px;height:200px}
   .plot{display:grid;grid-template-columns:4.5em minmax(0,1fr);margin:10px 14px 0 0;font-size:.75rem;color:#6f6552}
-  .tchart{padding:8px 12px;margin:6px 0} .tchart .plot{margin-top:6px} .plot svg{width:100%;height:90px;display:block;overflow:visible} .ylab,.xlab{position:relative}
+  /* Diagramme: Name links, Verlauf in der Mitte, Wert rechts; alle Spalten gleich breit */
+  .stack{padding:0;overflow:hidden} .srow{display:grid;grid-template-columns:9em 3.2em minmax(0,1fr) 8.5em;border-top:1px solid #e2d3b5;font-size:.85rem;color:#6f6552}
+  .srow:first-child{border-top:0} .sname{padding:6px 8px 6px 12px;align-self:center;font-size:.75rem} .sname b{display:block;font-size:.9rem;font-weight:600;color:#2d2a22}
+  .srow .ylab{font-size:.7rem;margin:6px 0} .srow .ylab span{transform:none;top:-3px} .srow .ylab span+span{top:auto;bottom:-3px}
+  .srow .area{padding:6px 0} .now{text-align:center;align-self:stretch;display:flex;flex-direction:column;justify-content:center;background:#f7eedf;color:#2d2a22;margin-left:14px;font-variant-numeric:tabular-nums}
+  .now b{font-size:1.7rem;line-height:1.15} .now small{color:#7a705c;font-size:.75rem}
+  .axisrow{background:#f1e6cf} .axisrow .area{padding:0} .axisrow .xlab{grid-column:auto;height:100%;min-height:44px} .axisrow .xlab span{top:50%;transform:translate(-50%,-50%);font-size:.75rem}
+  .axisrow .sname{padding:4px 4px 4px 8px;white-space:nowrap} .axisrow .sname button{padding:6px 9px;margin:1px} .axisrow .now{background:none} .axisrow .now b{font-size:1.1rem}
+  .plot svg,.srow svg{width:100%;height:90px;display:block;overflow:visible} .ylab,.xlab{position:relative}
   .ylab span{position:absolute;right:6px;transform:translateY(-50%)} .xlab{grid-column:2;height:1.5em} .xlab span{position:absolute;white-space:nowrap;top:3px;transform:translateX(-50%)} .axis{font-size:.75rem;text-align:center}
-  .plot .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:120px} .axisbar{margin:8px 0} .axisbar button{padding:6px 14px}
+  .plot .area,.srow .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:120px}
   .cursor{position:absolute;top:0;bottom:0;width:2px;background:#2d2a22;pointer-events:none}
-  .tip{position:absolute;top:0;background:#fffdf8;border:1px solid #d9c9a8;border-radius:8px;padding:6px 10px;margin:0 8px;color:#2d2a22;white-space:nowrap;pointer-events:none;z-index:2}
+  .tip{position:absolute;top:0;font-weight:700;background:#fffdf8;border:1px solid #d9c9a8;border-radius:8px;padding:6px 10px;margin:0 8px;color:#2d2a22;white-space:nowrap;pointer-events:none;z-index:2}
   #map{isolation:isolate}
   .yearbar{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:14px 0 8px} .legend{display:flex;gap:16px;font-size:.85rem} .legend span{display:flex;align-items:center;gap:4px}
   .months{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-flow:dense;gap:8px;align-items:start}
@@ -291,7 +306,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.27 · 31.12.2026, 21:55 Uhr';
+const VERSION = '0.31 · 31.12.2026, 23:10 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -382,7 +397,7 @@ const WEEKS = [
 ];
 const TEXT = {
   strength:'Ca. 40 min, 2 Runden mit 10-kg-Kettlebell: Goblet Squat, Kreuzheben, Swing, Glute Bridge, Ausfallschritt, Unterarmstütz, Seitstütz, Bird Dog, Rudern. Bei Schmerzen abbrechen.',
-  yoga:'Ca. 20 min, 2 Runden: Katze-Kuh, herabschauender Hund, tiefer Ausfallschritt, halber Spagat, Figur 4, Kobra, liegende Drehung. Sanft dehnen, nichts erzwingen.'
+  yoga:'Ca. 20 min, 2 Runden: Katze-Kuh, herabschauender Hund, tiefer Ausfallschritt, halber Spagat, Kobra, Figur 4, liegende Drehung. Sanft dehnen, nichts erzwingen.'
 };
 function definition(e){
   const w = weekOf(e);
@@ -511,10 +526,12 @@ const stepWatts = st => st[4] !== undefined ? st[4] : Math.round((st[2] + st[3])
 const targetWatts = () => Math.round(stepWatts(run.steps[run.i]) * run.factor);
 
 function tab(name){
+  if (name !== 'ex' && ex && ex.pause) ex.pause();
   document.querySelectorAll('[data-tab]').forEach(b => b.className = b.dataset.tab === name ? '' : 'alt');
   ['home','plan','train','hist','setup','ex','route'].forEach(t => $('tab-' + t).hidden = t !== name);
   document.querySelector('[data-tab=train]').hidden = !run && !(name === 'train');
   document.querySelector('[data-tab=ex]').hidden = !ex;
+  theme(name === 'ex' && ex ? ex.e.type : null);
   if (name === 'home') renderHome();
   if (name === 'route'){ if (rr && rmap) setTimeout(() => rmap.invalidateSize(), 50); else renderRoutes().catch(e => log(e.message)); }
 }
@@ -695,6 +712,7 @@ function navTo(name){
 }
 function closeRide(){ $('rideDetail').hidden = true; $('histList').hidden = false; }
 document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => navTo(b.dataset.tab));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && ex && ex.pause) ex.pause(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ((run && run.running) || (rr && rr.running))) lockScreen(); });
 window.addEventListener('beforeunload', e => { if ((run && run.samples.length) || (rr && rr.t)) e.preventDefault(); });
 $('bMore').onclick = () => { showAll = !showAll; render(); };
@@ -1077,27 +1095,29 @@ function elevationProfile(d, axis){
   const alts = idx.map(i => d.alt[i]), min = alts.reduce((a,b) => Math.min(a,b)), max = alts.reduce((a,b) => Math.max(a,b));
   const ys = niceStep(Math.max(100, max - min), 4), lo = Math.floor(min / ys) * ys, hi = Math.max(lo + 100, Math.ceil(max / ys) * ys);
   const px = i => axis.x[i] / axis.max * 1000, py = a => 100 - (a - lo) / (hi - lo) * 100;
-  let grid = '', ylab = '', xlab = '';
-  for (let v = lo; v <= hi + ys/2; v += ys){ if (v > hi) break; grid += '<path vector-effect="non-scaling-stroke" d="M0 ' + py(v) + 'H1000"/>'; ylab += '<span style="top:' + py(v) + '%">' + Math.round(v) + ' m</span>'; }
-  for (const [share, label] of axis.ticks){ grid += '<path vector-effect="non-scaling-stroke" d="M' + share * 1000 + ' 0V100"/>'; xlab += '<span style="left:' + share * 100 + '%">' + label + '</span>'; }
+  let grid = '';
+  for (let v = lo; v <= hi + ys/2; v += ys){ if (v > hi) break; grid += '<path vector-effect="non-scaling-stroke" d="M0 ' + py(v) + 'H1000"/>'; }
+  for (const [share] of axis.ticks) grid += '<path vector-effect="non-scaling-stroke" d="M' + share * 1000 + ' 0V100"/>';
   const step = Math.max(1, Math.floor(idx.length / 1200));
   const line = idx.filter((_, n) => n % step === 0 || n === idx.length-1).map(i => px(i).toFixed(1) + ',' + py(d.alt[i]).toFixed(1)).join(' ');
-  const card = el('div', null, 'card');
-  card.innerHTML = 'Höhenprofil <span class="muted">· zum Ablesen antippen oder entlangfahren</span><div class="plot profileplot"><div class="ylab">' + ylab + '</div>' +
+  const card = el('div', null, 'srow profileplot');
+  card.innerHTML = '<div class="sname"><b>Höhenprofil</b>Max ' + de(Math.round(max)) + ' m<br>Min ' + de(Math.round(min)) + ' m</div>' +
+    '<div class="ylab"><span>' + de(hi) + '</span><span>' + de(lo) + '</span></div>' +
     '<div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><g stroke="#e2d3b5" fill="none">' + grid + '</g><polygon points="' + px(idx[0]).toFixed(1) + ',100 ' + line + ' ' + px(idx[idx.length-1]).toFixed(1) + ',100" fill="#d5c3a0"/></svg>' +
-    '<div class="cursor" hidden></div><div class="tip" hidden></div></div><div class="xlab">' + xlab + '</div></div>';
+    '<div class="cursor" hidden></div><div class="tip" hidden></div></div><div class="now"><b class="alt">–</b><small>Höhe</small><b class="grade">–</b><small>Steigung</small></div>';
   const area = card.querySelector('.area'), cursor = card.querySelector('.cursor'), tip = card.querySelector('.tip');
   if (rideDot){ rideDot.remove(); rideDot = null; } // Punkt der vorigen Darstellung entfernen
   const near = m => { let a = 0, b = idx.length - 1; while (a < b){ const c = (a + b) >> 1; if (d.dist[idx[c]] < m) a = c + 1; else b = c; } return a; };
   const showIndex = card.showIndex = i => {
     if (d.dist[i] === null || d.alt[i] === null) return;
     const share = Math.max(0, Math.min(1, axis.x[i] / axis.max)), a = idx[near(d.dist[i] - 50)], b = idx[near(d.dist[i] + 50)];
-    const run = d.dist[b] - d.dist[a], grade = run > 20 ? (d.alt[b] - d.alt[a]) / run * 100 : 0, t = d.s[i];
+    const run = d.dist[b] - d.dist[a], grade = run > 20 ? (d.alt[b] - d.alt[a]) / run * 100 : 0;
     cursor.hidden = tip.hidden = false; cursor.style.left = share * 100 + '%';
-    tip.style.left = share < .6 ? share * 100 + '%' : ''; tip.style.right = share < .6 ? '' : (1 - share) * 100 + '%';
-    const one = v => v.toLocaleString('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 });
-    tip.innerHTML = Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(Math.floor(t % 60)) + '<br>Entfernung: <b>' + one(d.dist[i] / 1000) + ' km</b><br>Höhe: <b>' +
-      Math.round(d.alt[i]) + ' m</b><br>Steigung: <b>' + one(grade) + ' %</b>';
+    const t = d.s[i];
+    tip.textContent = Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(Math.floor(t % 60));
+    tip.style.left = share < .85 ? share * 100 + '%' : ''; tip.style.right = share < .85 ? '' : (1 - share) * 100 + '%';
+    card.querySelector('.now .alt').textContent = de(Math.round(d.alt[i])) + ' m';
+    card.querySelector('.now .grade').textContent = grade.toLocaleString('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' %';
     if (map && window.L && d.lat[i] !== null && d.lon[i] !== null){
       if (!rideDot || !map.hasLayer(rideDot)) rideDot = L.circleMarker([d.lat[i], d.lon[i]], { radius:8, color:'#fff', fillColor:'#2d2a22', fillOpacity:1 }).addTo(map);
       else rideDot.setLatLng([d.lat[i], d.lon[i]]);
@@ -1115,15 +1135,20 @@ function elevationProfile(d, axis){
 
 // Ein Zeiger für alle Diagramme: antippen oder entlangfahren bewegt den Strich überall mit
 function linkCharts(box, d, series, prof, axis){
-  const cards = [...box.querySelectorAll('.tchart')];
+  const cards = [...box.querySelectorAll('.tchart')], scale = box.querySelector('.axisrow');
   const clock = t => Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(Math.floor(t % 60));
-  const move = i => cards.forEach(c => {
-    const share = axis.x[i] / axis.max, v = series[c.dataset.key][i], cursor = c.querySelector('.cursor'), tip = c.querySelector('.tip');
-    cursor.hidden = tip.hidden = false; cursor.style.left = share * 100 + '%';
-    tip.style.left = share < .75 ? share * 100 + '%' : ''; tip.style.right = share < .75 ? '' : (1 - share) * 100 + '%';
-    const value = el('b', v === null || v === undefined ? '–' : Math.round(v).toLocaleString('de-DE') + ' ' + c.dataset.unit);
-    tip.textContent = (axis.km ? axis.x[i].toLocaleString('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' km' : clock(d.s[i])) + ' · '; tip.append(value);
-  });
+  const one = v => v.toLocaleString('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 });
+  const move = i => {
+    const share = axis.x[i] / axis.max, at = c => { const x = c.querySelector('.cursor'); x.hidden = false; x.style.left = share * 100 + '%'; };
+    at(scale);
+    scale.querySelector('.now').innerHTML = '<b>' + (axis.km ? one(axis.x[i]) + ' km' : clock(d.s[i])) + '</b>' + (axis.km && !prof ? '<small>' + clock(d.s[i]) + '</small>' : '');
+    cards.forEach(c => {
+      at(c);
+      const v = series[c.dataset.key][i], none = v === null || v === undefined;
+      c.querySelector('.now b').textContent = none ? '–' : c.dataset.key === 'v' ? one(v) : de(Math.round(v));
+      c.querySelector('.now small').textContent = c.dataset.unit;
+    });
+  };
   cards.forEach(c => {
     const area = c.querySelector('.area');
     area.onpointerdown = area.onpointermove = ev => {
@@ -1136,7 +1161,7 @@ function linkCharts(box, d, series, prof, axis){
 }
 
 // Liniendiagramm über die Zeit seit dem Start, mit beschrifteten Achsen
-function chart(title, axis, y, color, unit, key){
+function chart(title, axis, y, color, unit, key, mean){
   const x = axis.x;
   const fromMin = key === 'h';
   if (!y.some(v => v !== null)) return '';
@@ -1145,27 +1170,31 @@ function chart(title, axis, y, color, unit, key){
     const part = y.slice(Math.floor(i*size), Math.floor((i+1)*size)), v = part.filter(a => a !== null);
     if (v.length) pts.push([x[Math.floor(i*size)], v.reduce((a,b) => a+b, 0) / v.length]);
   }
+  const all = y.filter(v => v !== null), avg = mean ?? all.reduce((a,b) => a+b, 0) / all.length;
   const min = Math.min(...pts.map(p => p[1])), max = Math.max(...pts.map(p => p[1]));
   const bottom = fromMin ? min : Math.min(0, min), top = Math.max(max, bottom + 1);
   const raw = (top - bottom) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1,2,5,10].find(f => f * mag >= raw) * mag;
   const lo = Math.floor(bottom / step) * step, hi = Math.ceil(top / step) * step;
   const px = a => a / axis.max * 1000, py = b => 100 - (b - lo) / (hi - lo) * 100;
-  let grid = '', ylab = '', xlab = '';
-  for (let k = 0; lo + k*step <= hi + step/2; k++){
-    const v = lo + k*step;
-    grid += '<path d="M0 ' + py(v) + 'H1000"/>';
-    ylab += '<span style="top:' + py(v) + '%">' + (+v.toFixed(2)).toLocaleString('de-DE') + '</span>';
-  }
-  for (const [share, label] of axis.ticks){
-    grid += '<path d="M' + share * 1000 + ' 0V100"/>';
-    xlab += '<span style="left:' + share * 100 + '%">' + label + '</span>';
-  }
+  let grid = '';
+  for (let k = 0; lo + k*step <= hi + step/2; k++) grid += '<path vector-effect="non-scaling-stroke" d="M0 ' + py(lo + k*step) + 'H1000"/>';
+  for (const [share] of axis.ticks) grid += '<path vector-effect="non-scaling-stroke" d="M' + share * 1000 + ' 0V100"/>';
   const line = pts.map(([a,b]) => px(a).toFixed(1) + ',' + py(b).toFixed(1)).join(' ');
-  return '<div class="card tchart" data-key="' + key + '" data-unit="' + unit + '">' + title + ' <span class="muted">(' + unit + ') · max. ' + Math.round(max).toLocaleString('de-DE') + '</span>' +
-    '<div class="plot"><div class="ylab">' + ylab + '</div><div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">' +
-    '<g stroke="#e2d3b5" stroke-width="1" fill="none" vector-effect="non-scaling-stroke">' + grid.replace(/<path /g, '<path vector-effect="non-scaling-stroke" ') + '</g>' +
-    '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><div class="cursor" hidden></div><div class="tip" hidden></div></div>' +
-    '<div class="xlab">' + xlab + '</div></div></div>';
+  const num = v => (key === 'v' ? +v.toFixed(1) : Math.round(v)).toLocaleString('de-DE');
+  return '<div class="srow tchart" data-key="' + key + '" data-unit="' + unit + '"><div class="sname"><b>' + title + '</b>Max ' + num(Math.max(...all)) + '<br>Schnitt ' + num(avg) + '</div>' +
+    '<div class="ylab"><span>' + num(hi) + '</span><span>' + num(lo) + '</span></div>' +
+    '<div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><g stroke="#e2d3b5" fill="none">' + grid + '</g>' +
+    '<path d="M0 ' + py(avg) + 'H1000" stroke="' + color + '" stroke-opacity=".5" stroke-dasharray="4 4" fill="none" vector-effect="non-scaling-stroke"/>' +
+    '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><div class="cursor" hidden></div></div>' +
+    '<div class="now"><b>' + num(avg) + '</b><small>Ø ' + unit + '</small></div></div>';
+}
+// Gemeinsame Skala unter dem Höhenprofil, gilt für alle Zeilen
+function scaleRow(axis){
+  const row = el('div', null, 'srow axisrow');
+  row.innerHTML = '<div class="sname"></div><div></div><div class="area"><div class="xlab">' +
+    axis.ticks.map(([share, label]) => '<span style="left:' + share * 100 + '%">' + label + '</span>').join('') +
+    '</div><div class="cursor" hidden></div></div><div class="now"><small>antippen</small></div>';
+  return row;
 }
 function speeds(d){
   let j = 0;
@@ -1201,18 +1230,19 @@ async function showRide(id){
     .filter(([, v]) => v !== null).forEach(([k, v]) => { const b = el('div', k, 'box'); b.append(el('div', typeof v === 'number' ? de(v) : v, 'mid')); grid.append(b); });
   box.append(grid);
   if (r.data){
-    const d = r.data, g = el('div'), bar = el('div', null, 'axisbar'), charts = el('div');
+    const d = r.data, g = el('div'), charts = el('div', null, 'card stack');
     const hasMap = d.lat.some(a => a !== null), series = { v:speeds(d), p:d.p, h:d.h, c:d.c };
     g.innerHTML = hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '';
-    g.append(bar, charts); box.append(g);
+    g.append(charts); box.append(g);
     if (hasMap) drawMap(g.querySelector('#map'), d);
     const draw = () => {
-      const axis = rideAxis(d, store.get('axis'));
-      charts.innerHTML = chart('Geschwindigkeit', axis, series.v, '#1f7a6d', 'km/h', 'v') + chart('Leistung', axis, d.p, '#2f6db0', 'W', 'p') + chart('Puls', axis, d.h, '#c0392b', 'Schläge/min', 'h') + chart('Trittfrequenz', axis, d.c, '#b7791f', 'U/min', 'c');
+      const axis = rideAxis(d, 'km');
+      charts.innerHTML = chart('Geschwindigkeit', axis, series.v, '#1f7a6d', 'km/h', 'v', s.dist && s.dur ? s.dist / s.dur * 3600 : null) +
+        chart('Leistung', axis, d.p, '#2f6db0', 'W', 'p', s.pAvg) + chart('Herzfrequenz', axis, d.h, '#c0392b', 'bpm', 'h', s.hAvg) + chart('Trittfrequenz', axis, d.c, '#b7791f', 'U/min', 'c', s.cAvg);
+      const scale = scaleRow(axis); charts.prepend(scale);
       const prof = elevationProfile(d, axis); if (prof) charts.prepend(prof);
       linkCharts(charts, d, series, prof, axis);
-      bar.textContent = '';
-      if (maxOf(d.dist) > 0) bar.append('Achse: ', button2('Zeit', () => { store.set('axis', 'zeit'); draw(); }, axis.km ? 'alt' : ''), button2('Strecke', () => { store.set('axis', 'km'); draw(); }, axis.km ? '' : 'alt'));
+      scale.querySelector('.sname').innerHTML = '<b>' + (axis.km ? 'Strecke' : 'Zeit') + '</b>';
     };
     draw();
   } else box.append(el('div', 'Für diese Fahrt liegen nur Durchschnittswerte vor. Du kannst die FIT-Datei importieren.', 'card muted'));
@@ -1502,8 +1532,8 @@ const SESSIONS = {
     X('Herabschauender Hund','dog',['Beinbeuger','Waden'],['Schultern','breiter Rückenmuskel'],'Hüfte nach hinten oben schieben, Rücken lang. Knie dürfen gebeugt sein, Fersen ziehen Richtung Boden.',{sec:45}),
     X('Tiefer Ausfallschritt','low',['Hüftbeuger'],['Quadrizeps'],'Hinteres Knie ablegen, Hüfte sanft nach vorn und unten schieben. Gesäß leicht anspannen.',{sec:45, sides:true}),
     X('Halber Spagat','half',['Beinbeuger'],['Waden'],'Vorderes Bein strecken, Zehen anziehen, mit geradem Rücken aus der Hüfte nach vorn neigen.',{sec:45, sides:true}),
-    X('Figur 4 im Liegen','figure4',['Gesäß'],['Hüftbeuger'],'Rückenlage, einen Knöchel auf das andere Knie legen und das untere Bein zur Brust ziehen.',{sec:45, sides:true}),
     X('Kobra','cobra',['Bauch'],['Brust','unterer Rücken'],'Bauchlage, Hände unter den Schultern. Oberkörper sanft anheben, Schultern weg von den Ohren.',{sec:30}),
+    X('Figur 4 im Liegen','figure4',['Gesäß'],['Hüftbeuger'],'Rückenlage, einen Knöchel auf das andere Knie legen und das untere Bein zur Brust ziehen.',{sec:45, sides:true}),
     X('Liegende Drehung','twist',['unterer Rücken'],['seitliche Bauchmuskeln','Brust'],'Rückenlage, Arme zur Seite, beide Knie langsam zu einer Seite sinken lassen. Schultern bleiben unten. (Ansicht von oben.)',{sec:45, sides:true})
   ]
 };
@@ -1513,11 +1543,96 @@ function startExercises(e){
   if (run && run.running){ alert('Es läuft gerade ein Radtraining.'); return; }
   const steps = [];
   for (let round = 1; round <= 2; round++) SESSIONS[e.type].forEach(x => (x.sides ? ['links','rechts'] : ['']).forEach(side => steps.push({ x, side, round })));
+  // im Yoga-Flow Ausfallschritt und halben Spagat erst links, dann rechts
+  if (e.type === 'yoga') for (let i = 0; i < steps.length - 3; i++) if (steps[i].x.fig === 'low' && steps[i].side === 'links') [steps[i+1], steps[i+2]] = [steps[i+2], steps[i+1]];
   ex = { e, steps, i:0, t0:Date.now() }; try { audio = audio || new AudioContext(); } catch(err){}
   lockScreen(); tab('ex'); showExercise();
 }
 function stopClock(){ clearInterval(exTimer); exTimer = null; }
+// Hintergrund passend zur Aktivität; sonst die Höhenlinien
+const OM = '<path transform="translate(1150 660) scale(0.2358 -0.2358) translate(-437.0 -320.5)" d="M635 681Q673 661 691 625Q670 588 635 569Q595 593 579 625Q596 660 635 681ZM872 97Q872 76 860.0 64.0Q848 52 826 52Q791 52 766.0 26.5Q741 1 741 -34Q741 -40 738 -40Q727 -40 694.0 -8.0Q661 24 661 40Q661 78 687.5 104.5Q714 131 752 131Q771 131 782.0 142.0Q793 153 793 171Q793 179 789 195Q750 214 694 214Q633 214 577.5 183.5Q522 153 463 102Q466 87 466 73Q466 27 440.0 -6.5Q414 -40 372 -40Q179 -40 32 107Q-1 140 -1 151Q-1 153 2 153Q9 153 31.0 135.5Q53 118 81.0 96.5Q109 75 167.5 57.5Q226 40 298 40Q338 40 362.5 71.5Q387 103 387 147Q387 182 373 208Q342 225 306 231Q250 199 190 199Q179 200 146.0 232.5Q113 265 113 276Q113 279 117 279Q182 279 244.0 319.0Q306 359 306 418Q306 428 305 433Q275 443 230 443Q207 443 183.0 440.0Q159 437 140.5 433.5Q122 430 107.5 426.0Q93 422 84 419L76 416Q65 416 32.0 448.5Q-1 481 -1 492Q-1 494 2 495Q83 522 156 522Q223 522 265.0 499.0Q307 476 345 431Q385 386 385 344Q385 298 346 261Q382 233 410 200Q525 293 620 293Q707 293 775 239Q872 159 872 97ZM875 534Q875 482 834.0 434.5Q793 387 735 387Q646 387 564 442Q515 474 469.0 525.0Q423 576 400 630Q399 633 399.0 635.0Q399 637 401 637Q412 637 441.0 608.0Q470 579 476 565Q488 537 505 517Q529 497 572.0 481.5Q615 466 661 466Q713 466 754.5 510.5Q796 555 796 608Q796 615 795.0 621.0Q794 627 793.5 630.5Q793 634 793 635Q793 637 796 637Q807 637 835.0 608.5Q863 580 870 567Q875 557 875 534Z" fill="#7d63b8" fill-opacity=".28"/>';
+const kettle = (x, y, k, o) => '<path transform="translate(' + x + ' ' + y + ') scale(' + k + ')" fill="#bd5317" fill-opacity="' + o + '" fill-rule="evenodd" d="M-55 -40C-75 -130 -50 -150 0 -150S75 -130 55 -40C105 -10 115 70 70 120Q60 132 40 132H-40Q-60 132 -70 120C-115 70 -105 -10 -55 -40ZM-32 -50Q0 -62 32 -50C45 -100 38 -122 0 -122S-45 -100 -32 -50Z"/>';
+const rings = (cx, cy, n, r0, step, o, fade) => Array.from({ length:n }, (_, i) => '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r0 + (i+1) * step) + '" fill="none" stroke="#7d63b8" stroke-opacity="' + (o - (i+1) * fade).toFixed(2) + '" stroke-width="1.4"/>').join('');
+const THEMES = {
+  yoga:{ color:'#f4eef4', art:() => rings(1150, 660, 7, 110, 60, .3, .03) + rings(40, 90, 5, 0, 55, .22, .03) + OM },
+  strength:{ color:'#f8ebdd', art:() => kettle(1110, 610, 1.6, .11) + kettle(120, 150, .7, .09) }
+};
+let topoLines = null;
+function theme(type){
+  const svg = $('topo'), t = THEMES[type];
+  if (topoLines === null) topoLines = svg.innerHTML;
+  svg.innerHTML = t ? t.art() : topoLines;
+  svg.setAttribute('preserveAspectRatio', t ? 'xMaxYMax slice' : 'xMidYMid slice'); // auch hochkant sichtbar
+  document.documentElement.style.background = t ? t.color : '';
+}
+// ---------- Yoga-Flow: Haltungen laufen nacheinander durch ----------
+// gleiche Punktzahl ohne die Form zu ändern: längste Strecke halbieren
+function morphLine(a, b){
+  const read = t => t.split(' ').map(p => p.split(',').map(Number)), A = read(a), B = read(b);
+  const grow = (l, n) => { while (l.length < n){ let at = 0, len = -1; for (let i = 1; i < l.length; i++){ const d = Math.hypot(l[i][0] - l[i-1][0], l[i][1] - l[i-1][1]); if (d > len){ len = d; at = i; } }
+    l.splice(at, 0, [(l[at][0] + l[at-1][0]) / 2, (l[at][1] + l[at-1][1]) / 2]); } };
+  grow(A, B.length); grow(B, A.length);
+  return [A, B].map(l => l.map(p => p.join(',')).join(' '));
+}
+// einmaliger Übergang von der vorigen Haltung in die neue, dann halten
+function flowFigure(prev, key){
+  const to = FIG[key], from = prev ? FIG[prev] : FROM[key];
+  const move = (attr, a, b) => '<animate attributeName="' + attr + '" values="' + a + ';' + b + '" dur="1.8s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".4 0 .2 1"/>';
+  const limbs = (name, color) => { const a = from[name] || [], b = to[name] || [], n = Math.max(a.length, b.length);
+    return Array.from({ length:n }, (_, i) => { const [x, y] = morphLine(a[i] || from.b[0], b[i] || to.b[0]);
+      return '<polyline points="' + x + '" fill="none" stroke="' + color + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' + move('points', x, y) + '</polyline>'; }).join(''); };
+  return '<svg viewBox="0 0 200 120">' + (to.top ? '' : '<line x1="5" y1="115" x2="195" y2="115" stroke="#c3b293" stroke-width="2"/>') + limbs('f', '#a89a80') + limbs('b', '#3d382d') +
+    '<circle cx="' + from.h[0] + '" cy="' + from.h[1] + '" r="10" fill="#3d382d">' + move('cx', from.h[0], to.h[0]) + move('cy', from.h[1], to.h[1]) + '</circle></svg>';
+}
+const minSec = sec => Math.floor(sec / 60) + ':' + pad(sec % 60);
+const stepName = st => st.x.name + (st.side ? ' (' + st.side + ')' : '');
+function showFlow(){
+  stopClock();
+  const st = ex.steps[ex.i], { x } = st, box = $('exercise'); box.textContent = '';
+  const flow = el('div', null, 'flow'), stage = el('div', null, 'card stage'), info = el('div', null, 'flowinfo');
+  const chips = (list, color) => list.map(m => '<div><span style="background:' + color + '"></span>' + m + '</div>').join('');
+  stage.innerHTML = '<div class="pose">' + (ex.started ? flowFigure(ex.i ? ex.steps[ex.i-1].x.fig : null, x.fig) : flowFigure(x.fig, x.fig)) + '</div>' +
+    '<div class="muscle">' + chips(x.main, '#ef4444') + chips(x.help, '#f59e0b') + '</div><div class="clock"><b></b><small></small></div>' +
+    '<div class="overlay"></div>' + (ex.started ? '<div class="count muted">' + (ex.i+1) + ' von ' + ex.steps.length + ' · Runde ' + st.round + '</div>' : '') +
+    '<div class="bar" style="width:' + (ex.started ? (ex.i+1) / ex.steps.length * 100 : 0) + '%"></div>';
+  stage.setAttribute('role', 'button'); stage.tabIndex = 0;
+  const total = ex.steps.reduce((a, s) => a + s.x.sec, 0);
+  const paint = () => {
+    const left = ex.playing ? Math.max(0, Math.ceil((ex.end - Date.now()) / 1000)) : Math.ceil(ex.rest / 1000);
+    stage.querySelector('.clock b').textContent = minSec(ex.started ? left : total);
+    stage.querySelector('.clock small').textContent = !ex.started ? 'ganzer Flow' : ex.playing ? 'diese Haltung' : 'pausiert';
+    const o = stage.querySelector('.overlay'); o.hidden = ex.playing; o.textContent = ex.started ? '❚❚' : '▶';
+    stage.setAttribute('aria-label', ex.playing ? 'Pausieren' : ex.started ? 'Weitermachen' : 'Flow starten');
+  };
+  const run = () => {
+    ex.playing = true; ex.end = Date.now() + ex.rest; stage.querySelector('svg').unpauseAnimations();
+    exTimer = setInterval(() => {
+      if (Date.now() < ex.end){ paint(); return; }
+      stopClock(); beep(); ex.active += ex.rest; ex.playing = false;
+      if (ex.i < ex.steps.length - 1){ ex.i++; ex.rest = ex.steps[ex.i].x.sec * 1000; ex.playing = true; showFlow(); return; }
+      ex.e.status = 'done'; ex.e.doneAt = today(); ex.e.took = Math.round(ex.active / 1000); savePlan(); endExercises(); render();
+    }, 200);
+    paint();
+  };
+  ex.pause = () => {
+    if (!ex.playing) return;
+    stopClock(); const rest = Math.max(0, ex.end - Date.now()); ex.active += ex.rest - rest; ex.rest = rest; ex.playing = false;
+    stage.querySelector('svg').pauseAnimations(); paint();
+  };
+  stage.onclick = () => { if (ex.playing) ex.pause(); else if (!ex.started){ ex.started = ex.playing = true; showFlow(); } else run(); };
+  stage.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); stage.onclick(); } };
+  const words = () => {
+    const w = el('div', null, 'flowinfo');
+    if (!ex.started) w.append(el('b', 'Dein Flow heute: Erholung nach der Radwoche'), el('p', 'Er mobilisiert den Rücken, dehnt Beinrückseiten und Waden, öffnet die vom Sitzen auf dem Rad verkürzte Hüfte und endet ruhig im Liegen. ' + ex.steps.length / 2 + ' Haltungen, 2 Runden. Antippen der Figur hält den Flow an.'));
+    else w.append(el('b', stepName(st)), el('p', x.how), el('div', ex.i < ex.steps.length - 1 ? 'Danach: ' + stepName(ex.steps[ex.i+1]) : 'Letzte Haltung', 'muted'));
+    return w;
+  };
+  flow.append(stage, words(), button2(ex.started ? 'Beenden' : 'Zurück', () => { if (ex.started){ ex.pause(); if (!confirm('Flow wirklich beenden?')) return; } endExercises(); }, 'stop'));
+  box.append(flow);
+  if (ex.playing) run(); else paint();
+}
 function showExercise(){
+  if (ex.e.type === 'yoga'){ ex.rest = ex.steps[ex.i].x.sec * 1000; ex.active = 0; showFlow(); return; }
   stopClock();
   const { x, side, round } = ex.steps[ex.i], box = $('exercise'); box.textContent = '';
   box.append(el('div', 'Übung ' + (ex.i+1) + ' von ' + ex.steps.length + ' · Runde ' + round + ' von 2', 'muted'), el('h2', x.name + (side ? ' (' + side + ')' : '')));
@@ -1529,10 +1644,14 @@ function showExercise(){
     if (!last){ ex.i++; showExercise(); return; }
     ex.e.status = 'done'; ex.e.doneAt = today(); ex.e.took = Math.round((Date.now() - ex.t0) / 1000); savePlan(); endExercises(); render();
   };
-  if (x.sec) box.append(button2('▶ Timer starten', ev => {
-    ev.target.disabled = true; const end = Date.now() + x.sec * 1000;
-    exTimer = setInterval(() => { const left = Math.ceil((end - Date.now()) / 1000); count.textContent = Math.max(0, left) + ' s'; if (left <= 0){ stopClock(); beep(); next(); } }, 200);
-  }, 'big'));
+  if (x.sec){ // antippen: starten, pausieren, fortsetzen
+    let rest = x.sec * 1000, end = 0;
+    box.append(button2('▶ Timer starten', ev => {
+      if (exTimer){ stopClock(); rest = Math.max(0, end - Date.now()); ev.target.textContent = '▶ Fortsetzen'; return; }
+      end = Date.now() + rest; ev.target.textContent = '❚❚ Pause';
+      exTimer = setInterval(() => { const left = Math.ceil((end - Date.now()) / 1000); count.textContent = Math.max(0, left) + ' s'; if (left <= 0){ stopClock(); beep(); next(); } }, 200);
+    }, 'big'));
+  }
   box.append(button2(last ? 'Einheit abschließen' : 'Weiter →', next, 'big on'));
   if (ex.i) box.append(button2('Vorherige Übung', () => { ex.i--; showExercise(); }, 'alt'));
   box.append(button2('Abbrechen', () => endExercises(), 'stop'));
