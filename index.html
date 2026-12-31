@@ -33,7 +33,7 @@
   .box{background:#fffaf1;border:1px solid #e2d3b5;border-radius:12px;padding:10px;text-align:center}
   .val{font-size:3.4rem;font-weight:700;font-variant-numeric:tabular-nums}
   #graph{width:100%;height:90px;display:block}
-  .intRow{display:flex;gap:6px;align-items:stretch;margin:4px 0} .intRow button{flex:1;font-size:1.2rem;padding:16px 4px;margin:0} #intensity{font-weight:bold;font-size:1.5rem}
+  .intRow{display:flex;gap:6px;align-items:stretch;margin:4px 0} .intRow button{flex:1;font-size:1.2rem;padding:16px 4px;margin:0} .intRow #bErg{flex:0 0 7.5em} #intensity{font-weight:bold;font-size:1.5rem}
   .box.low{background:#ffd98a;border-color:#d98a00} .box.high{background:#f7b9a8;border-color:#b83a2a}
   #tab-train.finished>.grid,.finished #graph,.finished .controls,.finished #next{display:none}
   button.pen{background:none;color:#2d2a22;padding:2px 10px;margin:0 0 0 4px;font-size:1.2rem;vertical-align:middle}
@@ -41,10 +41,10 @@
   [hidden]{display:none!important}
   #lost{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#b45309;color:#fff;border-radius:10px;padding:12px;text-align:center}
   .goalart{cursor:pointer;flex:0 0 auto} .goalart .spark{width:210px;height:200px}
-  .plot{display:grid;grid-template-columns:3.5em minmax(0,1fr);margin:10px 14px 0 0;font-size:.75rem;color:#6f6552}
+  .plot{display:grid;grid-template-columns:4.5em minmax(0,1fr);margin:10px 14px 0 0;font-size:.75rem;color:#6f6552}
   .plot svg{width:100%;height:130px;display:block;overflow:visible} .ylab,.xlab{position:relative}
-  .ylab span{position:absolute;right:6px;transform:translateY(-50%)} .xlab{grid-column:2;height:1.5em} .xlab span{position:absolute;top:3px;transform:translateX(-50%)} .axis{font-size:.75rem;text-align:center}
-  .plot .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:160px} .profileplot{grid-template-columns:4.5em minmax(0,1fr)}
+  .ylab span{position:absolute;right:6px;transform:translateY(-50%)} .xlab{grid-column:2;height:1.5em} .xlab span{position:absolute;white-space:nowrap;top:3px;transform:translateX(-50%)} .axis{font-size:.75rem;text-align:center}
+  .plot .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:160px} .axisbar{margin:8px 0} .axisbar button{padding:6px 14px}
   .cursor{position:absolute;top:0;bottom:0;width:2px;background:#2d2a22;pointer-events:none}
   .tip{position:absolute;top:0;background:#fffdf8;border:1px solid #d9c9a8;border-radius:8px;padding:6px 10px;margin:0 8px;color:#2d2a22;white-space:nowrap;pointer-events:none;z-index:2}
   #map{isolation:isolate}
@@ -108,8 +108,8 @@
   <svg id="graph" viewBox="0 0 1000 100" preserveAspectRatio="none"></svg>
   <div class="controls">
     <button id="bGo" class="big" disabled>Start</button>
-    <div class="intRow"><button id="bLess" class="alt" disabled>Intensität −5 %</button><button id="intensity" class="alt" disabled title="Zurück auf 100 %">100 %</button><button id="bMoreInt" class="alt" disabled>Intensität +5 %</button></div>
-    <button id="bErg" class="alt" disabled>ERG an</button> <button id="bAuto" class="alt">Auto-Pause an</button>
+    <div class="intRow"><button id="bLess" class="alt" disabled>Intensität −5 %</button><button id="intensity" class="alt" disabled title="Zurück auf 100 %">100 %</button><button id="bMoreInt" class="alt" disabled>Intensität +5 %</button><button id="bErg" class="alt" disabled>ERG an</button></div>
+    <button id="bAuto" class="alt">Auto-Pause an</button>
     <button id="bSkip" class="alt" disabled>Abschnitt überspringen</button>
     <button id="bEnd" class="stop" disabled>Beenden</button>
   </div>
@@ -120,6 +120,17 @@
 
 <section id="tab-route" hidden>
   <div id="routePick">
+    <div class="card" id="loopCard"><b>Rundtour ab Zuhause</b>
+      <div id="homeInfo" class="muted"></div>
+      <button id="homeHere" class="alt">Standort als Zuhause speichern</button> <button id="homeType" class="alt">Koordinaten eingeben</button>
+      <div id="loopFor" class="muted"></div>
+      <div>Länge <input id="loopKm" type="number" min="5" max="200" value="30" style="width:6ch"> km · Richtung
+        <select id="loopDir"><option value="">zufällig</option><option value="0">Norden</option><option value="90">Osten</option><option value="180">Süden</option><option value="270">Westen</option></select>
+        <button id="loopGo">Route erzeugen</button></div>
+      <div id="loopMsg" class="muted"></div>
+      <div id="loopResult" hidden><div id="loopInfo"></div><div id="loopMapBox" style="height:320px;border-radius:12px;margin:6px 0"></div>
+        <button id="loopSend">Route an den BOLT senden</button> <button id="loopSave" class="alt">Speichern</button> <button id="loopAgain" class="alt">Neu würfeln</button></div>
+    </div>
     <div class="card"><label>Route als GPX laden: <input id="routeFile" type="file" multiple></label><div id="routeMsg" class="muted"></div></div>
     <div id="routeList"></div>
   </div>
@@ -160,6 +171,11 @@
   <div class="card"><b>FTP</b> <input id="ftp" type="number" min="50" max="500" style="width:6ch"> W</div>
   <div class="card"><b>Wahoo / BOLT</b><br><button id="bWahoo">Mit Wahoo verbinden</button>
     <div class="muted">Redirect-Adresse: <code id="redirect"></code></div></div>
+  <div class="card"><b>Geräte-Abgleich (GitHub)</b><br>
+    <label class="muted">Privates Repository (name/repository): <input id="ghRepo" autocomplete="off" autocapitalize="off" style="width:24ch"></label><br>
+    <label class="muted">Zugangsschlüssel: <input id="ghToken" type="password" autocomplete="off" style="width:24ch"></label><br>
+    <button id="ghOn">Verbinden und abgleichen</button> <button id="ghNow" class="alt">Jetzt abgleichen</button> <button id="ghOff" class="alt">Trennen</button>
+    <div id="ghStatus" class="muted"></div></div>
   <div class="card"><b>Sicherung</b><br>
     <button id="bExport" class="alt">Sicherungsdatei speichern</button>
     <label class="muted">Sicherung laden: <input id="bImport" type="file" accept=".json"></label></div>
@@ -265,15 +281,16 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.19 · 31.12.2026, 20:00 Uhr';
+const VERSION = '0.20 · 31.12.2026, 21:00 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 
+var SYNC_KEYS = ['plan','ftp','goal','adjust','mass','body','home','skip'];
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
-  set(k,v){ try { localStorage.setItem(k,v); } catch(e){ log('Speichern nicht möglich'); } },
+  set(k,v){ try { const old = localStorage.getItem(k); localStorage.setItem(k,v); if (old !== String(v) && typeof SYNC_KEYS !== 'undefined' && SYNC_KEYS.includes(k)) queueSync(); } catch(e){ log('Speichern nicht möglich'); } },
   del(k){ try { localStorage.removeItem(k); } catch(e){} }
 };
 const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -395,7 +412,7 @@ async function upload(e){
   const file = 'data:application/json;base64,' + btoa(unescape(encodeURIComponent(JSON.stringify(wahooPlan(def)))));
   const p = await post('/v1/plans', { 'plan[file]':file, 'plan[filename]':'plan.json', 'plan[external_id]':id, 'plan[provider_updated_at]':new Date().toISOString() });
   const w = await post('/v1/workouts', { 'workout[name]':def.title, 'workout[workout_token]':id, 'workout[workout_type_id]':'0', 'workout[starts]':starts,
-    'workout[minutes]':String(Math.round(def.steps.reduce((a,s) => a + s[1], 0) / 60)), 'workout[plan_id]':String(p.id) });
+    'workout[minutes]':String(Math.round(def.steps.reduce((a,s) => a + s[1], 0) / 60)), 'workout[plan_id]':String(p.id), ...(e.routeId ? { 'workout[route_id]':String(e.routeId) } : {}) });
   e.sent = w.id; savePlan();
   log('An Wahoo gesendet: ' + def.title + ' (' + e.date + '). BOLT synchronisieren.');
 }
@@ -456,12 +473,13 @@ function render(){
         if (e.sent) row.append(el('span', ' ✓ an Wahoo gesendet '));
         else if (d >= 0 && d <= 6) row.append(button('An den BOLT senden', () => upload(e)));
         else row.append(el('span', ' Senden geht von 6 Tagen vorher bis zum Trainingstag. ', 'muted'));
+        if (d >= 0) row.append(button('Mit Route', () => planLoop(e), 'alt'));
       }
       if (!ride) row.append(button('▶ Anleitung', () => startExercises(e)));
       row.append(button('Erledigt', () => { e.status = 'done'; e.doneAt = today(); undo = e; savePlan(); }, 'alt'));
       row.append(button('Fällt aus', async () => { await unsend(e); e.status = 'skipped'; undo = e; savePlan(); }, 'alt'));
       const move = el('input'); move.type = 'date'; move.value = e.date; move.title = 'Verschieben';
-      move.onchange = async () => { if (!move.value) return; await unsend(e); e.date = move.value; savePlan(); render(); };
+      move.onchange = async () => { if (!move.value) return; await unsend(e); e.date = move.value; e.moved = true; savePlan(); render(); };
       row.append(el('span',' verschieben: ','muted'), move);
     } else {
       row.append(button('Auswertung', async () => {
@@ -658,6 +676,7 @@ $('bEnd').onclick = () => { if (confirm('Training wirklich beenden?')) finish();
 // Antippen eines Reiters zeigt immer dessen Startansicht
 function navTo(name){
   if (name === 'hist'){ closeRide(); calDay = null; renderHistory().catch(e => log(e.message)); window.scrollTo(0, 0); }
+  if (name === 'route'){ loopFor = null; $('loopFor').textContent = ''; $('loopResult').hidden = true; }
   if (name === 'route' && rr){
     if (!rr.t) finishRoute(); // noch nicht gestartet: zurück zur Streckenauswahl
     else if (!$('tab-route').hidden && confirm('Die laufende Fahrt beenden und zur Streckenauswahl wechseln?')){ finishRoute(); return; }
@@ -673,7 +692,7 @@ $('bMore').onclick = () => { showAll = !showAll; render(); };
 // Sicherung ohne Anmeldedaten
 $('bExport').onclick = async () => {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (['plan','ftp','goal','adjust','mass','body','autopause','skip'].includes(k)) data[k] = localStorage.getItem(k); }
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (['plan','ftp','goal','adjust','mass','body','home','autopause','skip'].includes(k)) data[k] = localStorage.getItem(k); }
   data.rides = await allRides();
   data.routes = await allRoutes();
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' }));
@@ -682,7 +701,7 @@ $('bExport').onclick = async () => {
 $('bImport').onchange = async ev => {
   try {
     const data = JSON.parse(await ev.target.files[0].text());
-    Object.entries(data).forEach(([k,v]) => { if (['plan','ftp','goal','adjust','mass','body','autopause','skip'].includes(k) || k.startsWith('ride:')) store.set(k, v); });
+    Object.entries(data).forEach(([k,v]) => { if (['plan','ftp','goal','adjust','mass','body','home','autopause','skip'].includes(k) || k.startsWith('ride:')) store.set(k, v); });
     for (const r of data.rides || []) await putRide(r);
     for (const r of data.routes || []) await putRoute(r);
     location.reload();
@@ -764,10 +783,11 @@ async function dbDo(mode, fn){
   const tx = (await db()).transaction('rides', mode), req = fn(tx.objectStore('rides'));
   return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => no(tx.error); });
 }
-const putRide = r => dbDo('readwrite', s => s.put(r));
+const synced = x => { queueSync(); return x; };
+const putRide = r => dbDo('readwrite', s => s.put(r)).then(synced);
 const allRides = () => dbDo('readonly', s => s.getAll());
 const getRide = id => dbDo('readonly', s => s.get(id));
-const delRide = id => dbDo('readwrite', s => s.delete(id));
+const delRide = id => dbDo('readwrite', s => s.delete(id)).then(synced);
 
 const maxOf = a => a.reduce((m, x) => x !== null && x > m ? x : m, 0);
 // Normalisierte Leistung: 30-s-Mittel, 4. Potenz
@@ -1009,29 +1029,39 @@ function renderCalendar(rides){
   if (!keys.length) box.append(el('div', 'Noch keine Fahrten gespeichert.', 'card'));
 }
 // Höhenprofil über die Strecke; mit dem Finger entlangfahren zeigt Werte und Ort
-function elevationProfile(d){
+// Gemeinsame x-Achse aller Diagramme: Zeit seit dem Start oder gefahrene Strecke
+const niceStep = (range, parts) => { const raw = range / parts, mag = 10 ** Math.floor(Math.log10(raw)); return [1,2,5,10].find(f => f * mag >= raw) * mag; };
+function rideAxis(d, mode){
+  const km = mode === 'km' && maxOf(d.dist) > 0;
+  let last = 0;
+  const x = km ? d.dist.map(v => { if (v !== null && v > last) last = v; return last / 1000; }) : d.s;
+  const max = x[x.length-1] || 1, wide = window.innerWidth > 700, ticks = [];
+  const step = km ? niceStep(max, wide ? 14 : 6) : [60,120,300,600,900,1800,3600,7200,14400].find(v => max / v <= (wide ? 16 : 6)) || 28800;
+  for (let t = 0; t <= max; t += step) ticks.push([t / max, km ? (+t.toFixed(1)).toLocaleString('de-DE') + ' km' : Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60)]);
+  return { km, x, max, ticks };
+}
+let rideDot = null;
+function elevationProfile(d, axis){
   const idx = []; d.dist.forEach((v, i) => { if (v !== null && d.alt[i] !== null) idx.push(i); });
-  if (idx.length < 2) return null;
-  const total = d.dist[idx[idx.length-1]] / 1000; if (!(total > 0)) return null;
+  if (idx.length < 2 || !(maxOf(d.dist) > 0)) return null;
   const alts = idx.map(i => d.alt[i]), min = alts.reduce((a,b) => Math.min(a,b)), max = alts.reduce((a,b) => Math.max(a,b));
-  const nice = (range, parts) => { const raw = range / parts, mag = 10 ** Math.floor(Math.log10(raw)); return [1,2,5,10].find(f => f * mag >= raw) * mag; };
-  const ys = nice(Math.max(100, max - min), 4), lo = Math.floor(min / ys) * ys, hi = Math.max(lo + 100, Math.ceil(max / ys) * ys), xs = nice(total, 7);
-  const px = m => m / 1000 / total * 1000, py = a => 100 - (a - lo) / (hi - lo) * 100;
+  const ys = niceStep(Math.max(100, max - min), 4), lo = Math.floor(min / ys) * ys, hi = Math.max(lo + 100, Math.ceil(max / ys) * ys);
+  const px = i => axis.x[i] / axis.max * 1000, py = a => 100 - (a - lo) / (hi - lo) * 100;
   let grid = '', ylab = '', xlab = '';
   for (let v = lo; v <= hi + ys/2; v += ys){ if (v > hi) break; grid += '<path vector-effect="non-scaling-stroke" d="M0 ' + py(v) + 'H1000"/>'; ylab += '<span style="top:' + py(v) + '%">' + Math.round(v) + ' m</span>'; }
-  for (let k = 0; k <= total; k += xs){ grid += '<path vector-effect="non-scaling-stroke" d="M' + k / total * 1000 + ' 0V100"/>'; xlab += '<span style="left:' + k / total * 100 + '%">' + (+k.toFixed(1)).toLocaleString('de-DE') + ' km</span>'; }
+  for (const [share, label] of axis.ticks){ grid += '<path vector-effect="non-scaling-stroke" d="M' + share * 1000 + ' 0V100"/>'; xlab += '<span style="left:' + share * 100 + '%">' + label + '</span>'; }
   const step = Math.max(1, Math.floor(idx.length / 1200));
-  const line = idx.filter((_, n) => n % step === 0 || n === idx.length-1).map(i => px(d.dist[i]).toFixed(1) + ',' + py(d.alt[i]).toFixed(1)).join(' ');
+  const line = idx.filter((_, n) => n % step === 0 || n === idx.length-1).map(i => px(i).toFixed(1) + ',' + py(d.alt[i]).toFixed(1)).join(' ');
   const card = el('div', null, 'card');
   card.innerHTML = 'Höhenprofil <span class="muted">· zum Ablesen antippen oder entlangfahren</span><div class="plot profileplot"><div class="ylab">' + ylab + '</div>' +
-    '<div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><g stroke="#e2d3b5" fill="none">' + grid + '</g><polygon points="0,100 ' + line + ' 1000,100" fill="#d5c3a0"/></svg>' +
+    '<div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><g stroke="#e2d3b5" fill="none">' + grid + '</g><polygon points="' + px(idx[0]).toFixed(1) + ',100 ' + line + ' ' + px(idx[idx.length-1]).toFixed(1) + ',100" fill="#d5c3a0"/></svg>' +
     '<div class="cursor" hidden></div><div class="tip" hidden></div></div><div class="xlab">' + xlab + '</div></div>';
   const area = card.querySelector('.area'), cursor = card.querySelector('.cursor'), tip = card.querySelector('.tip');
-  let dot = null;
+  if (rideDot){ rideDot.remove(); rideDot = null; } // Punkt der vorigen Darstellung entfernen
   const near = m => { let a = 0, b = idx.length - 1; while (a < b){ const c = (a + b) >> 1; if (d.dist[idx[c]] < m) a = c + 1; else b = c; } return a; };
   const showIndex = card.showIndex = i => {
     if (d.dist[i] === null || d.alt[i] === null) return;
-    const share = Math.max(0, Math.min(1, d.dist[i] / (total * 1000))), a = idx[near(d.dist[i] - 50)], b = idx[near(d.dist[i] + 50)];
+    const share = Math.max(0, Math.min(1, axis.x[i] / axis.max)), a = idx[near(d.dist[i] - 50)], b = idx[near(d.dist[i] + 50)];
     const run = d.dist[b] - d.dist[a], grade = run > 20 ? (d.alt[b] - d.alt[a]) / run * 100 : 0, t = d.s[i];
     cursor.hidden = tip.hidden = false; cursor.style.left = share * 100 + '%';
     tip.style.left = share < .6 ? share * 100 + '%' : ''; tip.style.right = share < .6 ? '' : (1 - share) * 100 + '%';
@@ -1039,33 +1069,35 @@ function elevationProfile(d){
     tip.innerHTML = Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(Math.floor(t % 60)) + '<br>Entfernung: <b>' + one(d.dist[i] / 1000) + ' km</b><br>Höhe: <b>' +
       Math.round(d.alt[i]) + ' m</b><br>Steigung: <b>' + one(grade) + ' %</b>';
     if (map && window.L && d.lat[i] !== null && d.lon[i] !== null){
-      if (!dot || !map.hasLayer(dot)) dot = L.circleMarker([d.lat[i], d.lon[i]], { radius:8, color:'#fff', fillColor:'#2d2a22', fillOpacity:1 }).addTo(map);
-      else dot.setLatLng([d.lat[i], d.lon[i]]);
+      if (!rideDot || !map.hasLayer(rideDot)) rideDot = L.circleMarker([d.lat[i], d.lon[i]], { radius:8, color:'#fff', fillColor:'#2d2a22', fillOpacity:1 }).addTo(map);
+      else rideDot.setLatLng([d.lat[i], d.lon[i]]);
     }
   };
   area.onpointerdown = area.onpointermove = ev => {
     const rect = area.getBoundingClientRect(), share = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-    const i = idx[near(share * total * 1000)];
+    const want = share * axis.max; let lo = 0, hi = idx.length - 1;
+    while (lo < hi){ const c = (lo + hi) >> 1; if (axis.x[idx[c]] < want) lo = c + 1; else hi = c; }
+    const i = idx[lo];
     showIndex(i); if (card.onpick) card.onpick(i);
   };
   return card;
 }
 
 // Ein Zeiger für alle Diagramme: antippen oder entlangfahren bewegt den Strich überall mit
-function linkCharts(box, d, series, prof){
-  const xmax = d.s[d.s.length-1] || 1, cards = [...box.querySelectorAll('.tchart')];
+function linkCharts(box, d, series, prof, axis){
+  const cards = [...box.querySelectorAll('.tchart')];
   const clock = t => Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(Math.floor(t % 60));
   const move = i => cards.forEach(c => {
-    const share = d.s[i] / xmax, v = series[c.dataset.key][i], cursor = c.querySelector('.cursor'), tip = c.querySelector('.tip');
+    const share = axis.x[i] / axis.max, v = series[c.dataset.key][i], cursor = c.querySelector('.cursor'), tip = c.querySelector('.tip');
     cursor.hidden = tip.hidden = false; cursor.style.left = share * 100 + '%';
     tip.style.left = share < .75 ? share * 100 + '%' : ''; tip.style.right = share < .75 ? '' : (1 - share) * 100 + '%';
-    tip.textContent = clock(d.s[i]) + ' · ' + (v === null || v === undefined ? '–' : Math.round(v).toLocaleString('de-DE'));
+    tip.textContent = (axis.km ? axis.x[i].toLocaleString('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' km' : clock(d.s[i])) + ' · ' + (v === null || v === undefined ? '–' : Math.round(v).toLocaleString('de-DE'));
   });
   cards.forEach(c => {
     const area = c.querySelector('.area');
     area.onpointerdown = area.onpointermove = ev => {
-      const rect = area.getBoundingClientRect(), t = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)) * xmax;
-      let a = 0, b = d.s.length - 1; while (a < b){ const m = (a + b) >> 1; if (d.s[m] < t) a = m + 1; else b = m; }
+      const rect = area.getBoundingClientRect(), t = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)) * axis.max;
+      let a = 0, b = d.s.length - 1; while (a < b){ const m = (a + b) >> 1; if (axis.x[m] < t) a = m + 1; else b = m; }
       move(a); if (prof) prof.showIndex(a);
     };
   });
@@ -1073,7 +1105,8 @@ function linkCharts(box, d, series, prof){
 }
 
 // Liniendiagramm über die Zeit seit dem Start, mit beschrifteten Achsen
-function chart(title, x, y, color, unit, key){
+function chart(title, axis, y, color, unit, key){
+  const x = axis.x;
   const fromMin = key === 'h';
   if (!y.some(v => v !== null)) return '';
   const n = Math.min(600, y.length), size = y.length / n, pts = [];
@@ -1085,24 +1118,23 @@ function chart(title, x, y, color, unit, key){
   const bottom = fromMin ? min : Math.min(0, min), top = Math.max(max, bottom + 1);
   const raw = (top - bottom) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1,2,5,10].find(f => f * mag >= raw) * mag;
   const lo = Math.floor(bottom / step) * step, hi = Math.ceil(top / step) * step;
-  const xmax = x[x.length-1] || 1, xstep = [60,120,300,600,900,1800,3600,7200,14400].find(v => xmax / v <= (window.innerWidth > 700 ? 16 : 6)) || 28800;
-  const px = a => a / xmax * 1000, py = b => 100 - (b - lo) / (hi - lo) * 100;
+  const px = a => a / axis.max * 1000, py = b => 100 - (b - lo) / (hi - lo) * 100;
   let grid = '', ylab = '', xlab = '';
   for (let k = 0; lo + k*step <= hi + step/2; k++){
     const v = lo + k*step;
     grid += '<path d="M0 ' + py(v) + 'H1000"/>';
     ylab += '<span style="top:' + py(v) + '%">' + (+v.toFixed(2)).toLocaleString('de-DE') + '</span>';
   }
-  for (let t = 0; t <= xmax; t += xstep){
-    grid += '<path d="M' + px(t) + ' 0V100"/>';
-    xlab += '<span style="left:' + px(t) / 10 + '%">' + Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + '</span>';
+  for (const [share, label] of axis.ticks){
+    grid += '<path d="M' + share * 1000 + ' 0V100"/>';
+    xlab += '<span style="left:' + share * 100 + '%">' + label + '</span>';
   }
   const line = pts.map(([a,b]) => px(a).toFixed(1) + ',' + py(b).toFixed(1)).join(' ');
   return '<div class="card tchart" data-key="' + key + '">' + title + ' <span class="muted">(' + unit + ') · max. ' + Math.round(max).toLocaleString('de-DE') + '</span>' +
     '<div class="plot"><div class="ylab">' + ylab + '</div><div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">' +
     '<g stroke="#e2d3b5" stroke-width="1" fill="none" vector-effect="non-scaling-stroke">' + grid.replace(/<path /g, '<path vector-effect="non-scaling-stroke" ') + '</g>' +
     '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><div class="cursor" hidden></div><div class="tip" hidden></div></div>' +
-    '<div class="xlab">' + xlab + '</div></div><div class="muted axis">Zeit seit Start (h:mm)</div></div>';
+    '<div class="xlab">' + xlab + '</div></div><div class="muted axis">' + (axis.km ? 'Strecke' : 'Zeit seit Start (h:mm)') + '</div></div>';
 }
 function speeds(d){
   let j = 0;
@@ -1138,15 +1170,20 @@ async function showRide(id){
     .filter(([, v]) => v !== null).forEach(([k, v]) => { const b = el('div', k, 'box'); b.append(el('div', typeof v === 'number' ? de(v) : v, 'mid')); grid.append(b); });
   box.append(grid);
   if (r.data){
-    const d = r.data, g = el('div');
-    const hasMap = d.lat.some(a => a !== null);
-    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Geschwindigkeit', d.s, speeds(d), '#1f7a6d', 'km/h', 'v') + chart('Leistung', d.s, d.p, '#2f6db0', 'W', 'p') + chart('Puls', d.s, d.h, '#c0392b', 'Schläge/min', 'h') + chart('Trittfrequenz', d.s, d.c, '#b7791f', 'U/min', 'c');
-    box.append(g);
-    const series = { v:speeds(d), p:d.p, h:d.h, c:d.c };
+    const d = r.data, g = el('div'), bar = el('div', null, 'axisbar'), charts = el('div');
+    const hasMap = d.lat.some(a => a !== null), series = { v:speeds(d), p:d.p, h:d.h, c:d.c };
+    g.innerHTML = hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '';
+    g.append(bar, charts); box.append(g);
     if (hasMap) drawMap(g.querySelector('#map'), d);
-    const prof = elevationProfile(d);
-    if (prof){ const m = g.querySelector('#map, .map'); if (m) (m.closest('.card') || m).after(prof); else g.prepend(prof); }
-    linkCharts(g, d, series, prof);
+    const draw = () => {
+      const axis = rideAxis(d, store.get('axis'));
+      charts.innerHTML = chart('Geschwindigkeit', axis, series.v, '#1f7a6d', 'km/h', 'v') + chart('Leistung', axis, d.p, '#2f6db0', 'W', 'p') + chart('Puls', axis, d.h, '#c0392b', 'Schläge/min', 'h') + chart('Trittfrequenz', axis, d.c, '#b7791f', 'U/min', 'c');
+      const prof = elevationProfile(d, axis); if (prof) charts.prepend(prof);
+      linkCharts(charts, d, series, prof, axis);
+      bar.textContent = '';
+      if (maxOf(d.dist) > 0) bar.append('Achse: ', button2('Zeit', () => { store.set('axis', 'zeit'); draw(); }, axis.km ? 'alt' : ''), button2('Strecke', () => { store.set('axis', 'km'); draw(); }, axis.km ? '' : 'alt'));
+    };
+    draw();
   } else box.append(el('div', 'Für diese Fahrt liegen nur Durchschnittswerte vor. Du kannst die FIT-Datei importieren.', 'card muted'));
   const e = r.eventId && plan.find(x => x.id === r.eventId);
   if (e) box.append(button2('▶ Erneut fahren', () => select({ ...e, repeat:true }), ''));
@@ -1476,8 +1513,8 @@ async function rDo(mode, fn){
   return new Promise((ok, no) => { tx.oncomplete = () => ok(req.result); tx.onerror = tx.onabort = () => no(tx.error); });
 }
 const allRoutes = () => rDo('readonly', s => s.getAll());
-const putRoute = r => rDo('readwrite', s => s.put(r));
-const delRoute = id => rDo('readwrite', s => s.delete(id));
+const putRoute = r => rDo('readwrite', s => s.put(r)).then(synced);
+const delRoute = id => rDo('readwrite', s => s.delete(id)).then(synced);
 
 function metres(a, b){
   const rad = Math.PI / 180, x = Math.sin((b[0]-a[0]) * rad / 2) ** 2 + Math.cos(a[0]*rad) * Math.cos(b[0]*rad) * Math.sin((b[1]-a[1]) * rad / 2) ** 2;
@@ -1518,6 +1555,7 @@ async function renderRoutes(){
   const rides = (await allRides()).filter(r => r.data && r.data.lat.some(a => a !== null) && r.source !== 'app').sort((a,b) => b.start.localeCompare(a.start));
   const row = (title, info, load, edit, remove) => {
     const c = el('div', null, 'card'); c.append(el('b', title), pencil(edit), el('div', info, 'muted'), button2('Auswählen', () => chooseRoute(load()), ''));
+    if (remove){ const msg = el('span', '', 'muted'), send = button2('An den BOLT', async () => { loopFor = null; await sendLoop(load(), send, msg); }, 'alt'); c.append(send, msg); }
     if (remove) c.append(button2('Löschen', async () => { if (confirm('Route löschen?')){ await remove(); renderRoutes(); } }, 'alt'));
     list.append(c);
   };
@@ -1677,7 +1715,7 @@ function longMinutes(g, tour){
 }
 // Ergänzt ab Woche 9: 3 Aufbauwochen, 1 Erholungswoche, vor der Tour 2 Wochen weniger
 function extendPlan(){
-  const g = goal();
+  const g = goal(), before = new Map(plan.map(e => [e.id, e]));
   // bisher offene Verlängerung verwerfen und neu berechnen
   plan = plan.filter(e => e.week < WEEKS.length || e.status !== 'open' || e.sent);
   if (!g.date){ plan.forEach(e => { if (e.status === 'open' && !e.sent) delete e.long; }); savePlan(); return; }
@@ -1695,7 +1733,8 @@ function extendPlan(){
     Object.entries(OFFSET).forEach(([type, offset]) => {
       const id = 'w' + week + type, date = addDays(PLAN_START, week*7 + offset);
       if (have.has(id) || date >= g.date || (type === 'long' && !p.long)) return;
-      plan.push({ id, week, type, date, p, place: type === 'long' ? 'draussen' : 'drinnen', status:'open' });
+      const old = before.get(id);
+      plan.push({ id, week, type, date: old && old.moved ? old.date : date, p, place: old ? old.place : type === 'long' ? 'draussen' : 'drinnen', status:'open', ...(old && old.moved ? { moved:true } : {}), ...(old && old.routeId ? { routeId:old.routeId } : {}) });
     });
   }
   plan.forEach(e => { if (e.type === 'long' && e.status === 'open' && !e.sent && longs[e.week]) e.long = longs[e.week]; });
@@ -2037,6 +2076,305 @@ async function autoSync(){
   $('bSync').disabled = false;
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && plan) autoSync(); });
+// ---------- Geräte-Abgleich über ein privates GitHub-Repository ----------
+const GH = 'https://api.github.com';
+var syncTimer = null, syncing = false, syncAgain = false;
+const ghRepo = () => store.get('ghRepo'), ghToken = () => store.get('ghToken');
+function queueSync(){
+  if (!ghToken() || !ghRepo()) return;
+  clearTimeout(syncTimer); syncTimer = setTimeout(cloudSync, 8000);
+}
+async function gh(path, options = {}, raw){
+  let res;
+  try { res = await fetch(GH + path, { ...options, cache:'no-store', headers:{ Authorization:'Bearer ' + ghToken(), Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json' } }); }
+  catch(e){ throw new Error('GitHub nicht erreichbar'); }
+  if (!res.ok){
+    const err = new Error(res.status === 401 ? 'GitHub lehnt den Schlüssel ab (abgelaufen oder falsch)' : res.status === 403 || res.status === 404 ? 'GitHub: kein Zugriff (' + res.status + '). Repository-Name und Recht "Contents: Read and write" prüfen' : 'GitHub-Fehler ' + res.status);
+    err.status = res.status; throw err;
+  }
+  return raw ? res.arrayBuffer() : res.json();
+}
+async function pack(text){
+  const bytes = new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return btoa(s);
+}
+const unpack = buf => new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+const hashOf = async text => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2,'0')).join('');
+const planText = list => JSON.stringify([...list].sort((a,b) => a.id.localeCompare(b.id)));
+const filePath = (dir, id) => 'daten/' + dir + '/' + String(id).replace(/[^\w.-]/g, '_') + '.json.gz';
+function mergeValue(key, local, remote, known){
+  if (key === 'skip') return JSON.stringify([...new Set([...JSON.parse(local), ...JSON.parse(remote)])]);
+  if (key !== 'plan') return remote;
+  const out = new Map(JSON.parse(remote).map(e => [e.id, e]));
+  for (const e of JSON.parse(local)){
+    const other = out.get(e.id);
+    // Erledigtes geht nie verloren; bei echtem Konflikt gewinnt sonst dieses Gerät
+    if (!other || (other.status === 'open' && (e.status !== 'open' || known))) out.set(e.id, e);
+  }
+  return planText([...out.values()]);
+}
+// Alles, was abgeglichen wird: Pfad -> Text, Speichern, Löschen
+async function localItems(){
+  const items = new Map();
+  for (const key of SYNC_KEYS){
+    const value = store.get(key); if (value === null) continue;
+    items.set('daten/s/' + key + '.json.gz', key === 'plan' ? planText(JSON.parse(value)) : value);
+  }
+  for (const r of await allRides()) items.set(filePath('r', r.id), JSON.stringify(r));
+  for (const r of await allRoutes()) items.set(filePath('t', r.id), JSON.stringify(r));
+  return items;
+}
+async function applyItem(path, text, ids){
+  const [, dir, name] = path.split('/');
+  if (dir === 's'){ const key = name.replace('.json.gz', ''); if (SYNC_KEYS.includes(key)) localStorage.setItem(key, text); }
+  else if (dir === 'r') await dbDo('readwrite', s => s.put(JSON.parse(text)));
+  else if (dir === 't') await rDo('readwrite', s => s.put(JSON.parse(text)));
+}
+async function removeItem(path, text){
+  const dir = path.split('/')[1];
+  if (dir === 'r') await dbDo('readwrite', s => s.delete(JSON.parse(text).id));
+  if (dir === 't') await rDo('readwrite', s => s.delete(JSON.parse(text).id));
+}
+function syncStatus(text){ $('ghStatus').textContent = text; }
+async function cloudSync(){
+  if (!ghToken() || !ghRepo() || !navigator.onLine) return;
+  if ((run && run.running) || (rr && rr.running)){ queueSync(); return; } // nicht mitten im Training
+  if (syncing){ syncAgain = true; return; }
+  syncing = true; clearTimeout(syncTimer); syncTimer = null; syncStatus('Gleiche ab …');
+  const repo = ghRepo(), api = '/repos/' + repo;
+  let up = 0, down = 0, gone = 0;
+  let base; try { base = JSON.parse(store.get('ghBase')); } catch(e){ base = null; }
+  if (!base || base.repo !== repo) base = { repo, files:{} };
+  try {
+    const remote = new Map();
+    try {
+      const tree = await gh(api + '/git/trees/HEAD?recursive=1');
+      if (tree.truncated) throw new Error('Zu viele Dateien im Repository');
+      tree.tree.filter(f => f.type === 'blob' && f.path.startsWith('daten/')).forEach(f => remote.set(f.path, f.sha));
+    } catch(e){ if (e.status !== 409 && e.status !== 404) throw e; } // noch leeres Repository
+    const local = await localItems(), known = Object.keys(base.files);
+    // Schutz: fehlt auf einer Seite plötzlich fast alles, wird nichts gelöscht, sondern wiederhergestellt
+    const mass = side => { const n = known.filter(p => !side.has(p)).length; return n > 3 && n > known.length / 2; };
+    const lostLocal = mass(local), lostRemote = mass(remote);
+    for (const path of new Set([...local.keys(), ...remote.keys(), ...known])){
+      const mine = local.get(path), sha = remote.get(path), was = base.files[path];
+      const fetchRemote = async () => unpack(await gh(api + '/contents/' + path, {}, true));
+      const upload = async (text, hash) => {
+        const res = await gh(api + '/contents/' + path, { method:'PUT', body: JSON.stringify({ message:'Abgleich', content: await pack(text), ...(sha ? { sha } : {}) }) });
+        base.files[path] = { sha:res.content.sha, hash }; up++;
+      };
+      const download = async text => { await applyItem(path, text); base.files[path] = { sha, hash: await hashOf(text) }; down++; };
+      if (mine !== undefined && sha){
+        const hash = await hashOf(mine);
+        if (was && was.sha === sha){ if (was.hash !== hash) await upload(mine, hash); }
+        else if (was && was.hash === hash) await download(await fetchRemote());
+        else {
+          const theirs = await fetchRemote(), key = path.startsWith('daten/s/') ? path.slice(8).replace('.json.gz', '') : null;
+          if (theirs === mine){ base.files[path] = { sha, hash }; }
+          else if (key === 'plan' || key === 'skip'){
+            const both = mergeValue(key, mine, theirs, !!was);
+            await applyItem(path, both); down++;
+            if (both === theirs) base.files[path] = { sha, hash: await hashOf(both) }; else await upload(both, await hashOf(both));
+          }
+          else if (!was) await download(theirs);
+          else await upload(mine, hash);
+        }
+      } else if (mine !== undefined){
+        const hash = await hashOf(mine);
+        if (was && was.hash === hash && !lostRemote){ await removeItem(path, mine); delete base.files[path]; gone++; }
+        else await upload(mine, hash);
+      } else if (sha){
+        if (was && was.sha === sha && !lostLocal){ await gh(api + '/contents/' + path, { method:'DELETE', body: JSON.stringify({ message:'Gelöscht', sha }) }); delete base.files[path]; gone++; }
+        else await download(await fetchRemote());
+      } else delete base.files[path];
+    }
+    syncStatus('Abgeglichen um ' + new Date().toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' }) + ' Uhr: ' + up + ' hochgeladen, ' + down + ' geladen' + (gone ? ', ' + gone + ' gelöscht' : '') + '.');
+  } catch(e){ syncStatus('Abgleich fehlgeschlagen: ' + e.message); log('Abgleich: ' + e.message); }
+  try { localStorage.setItem('ghBase', JSON.stringify(base)); } catch(e){ log('Abgleich-Stand nicht speicherbar'); }
+  if (down || gone) await refreshAll();
+  syncing = false;
+  if (syncAgain){ syncAgain = false; queueSync(); }
+}
+async function refreshAll(){
+  try {
+    await dedupe();
+    $('ftp').value = store.get('ftp') || 140; $('mass').value = store.get('mass') || 85; $('body').value = store.get('body') || '';
+    loadPlan(); extendPlan(); render(); showHome();
+    await renderHistory(); if (!$('tab-home').hidden) await renderHome(); if (!rr) await renderRoutes();
+  } catch(e){ log(e.message); }
+}
+function showSync(){
+  $('ghRepo').value = ghRepo() || ''; $('ghToken').value = '';
+  $('ghToken').placeholder = ghToken() ? 'Schlüssel ist gespeichert' : 'github_pat_…';
+  $('ghOff').hidden = $('ghNow').hidden = !ghToken();
+}
+function initSync(){
+  $('ghOn').onclick = async () => {
+    const repo = $('ghRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git|\/)$/, ''), token = $('ghToken').value.trim() || ghToken();
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token){ syncStatus('Bitte Repository als "name/repository" und den Schlüssel eintragen.'); return; }
+    const old = ghToken();
+    store.set('ghToken', token);
+    try {
+      const info = await gh('/repos/' + repo);
+      if (!info.private) throw new Error('Dieses Repository ist öffentlich. Bitte ein privates verwenden.');
+      store.set('ghRepo', repo); showSync(); await cloudSync();
+    } catch(e){ if (old) store.set('ghToken', old); else store.del('ghToken'); syncStatus(e.message); }
+  };
+  $('ghNow').onclick = cloudSync;
+  $('ghOff').onclick = () => { if (!confirm('Abgleich auf diesem Gerät trennen? Die Daten bleiben hier und auf GitHub erhalten.')) return; ['ghToken','ghRepo','ghBase'].forEach(k => store.del(k)); showSync(); syncStatus('Getrennt.'); };
+  showSync();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') cloudSync();
+    else if (syncTimer) cloudSync();
+  });
+  window.addEventListener('online', cloudSync);
+}
+
+// ---------- Rundtour ab Zuhause ----------
+const BROUTER = 'https://brouter.de/brouter';
+let loop = null, loopMap = null, loopFor = null;
+const homePos = () => { try { const h = JSON.parse(store.get('home')); return h && isFinite(h.lat) && isFinite(h.lon) ? h : null; } catch(e){ return null; } };
+function showHome(){
+  const h = homePos();
+  $('homeInfo').textContent = h ? 'Zuhause gespeichert: ' + h.lat.toFixed(4) + ', ' + h.lon.toFixed(4) : 'Noch kein Zuhause gespeichert.';
+}
+function saveHome(lat, lon, note){
+  store.set('home', JSON.stringify({ lat:+lat.toFixed(5), lon:+lon.toFixed(5) })); showHome(); $('loopMsg').textContent = note || '';
+}
+function locateHome(){
+  if (!navigator.geolocation){ $('loopMsg').textContent = 'Dieser Browser liefert keinen Standort.'; return; }
+  $('loopMsg').textContent = 'Standort wird bestimmt …';
+  navigator.geolocation.getCurrentPosition(p => saveHome(p.coords.latitude, p.coords.longitude, 'Genauigkeit etwa ' + Math.round(p.coords.accuracy) + ' m.' + (p.coords.accuracy > 200 ? ' Das ist ungenau, ggf. am Fenster wiederholen.' : '')),
+    e => { $('loopMsg').textContent = 'Standort nicht verfügbar (' + e.message + '). Du kannst die Koordinaten auch eintippen.'; }, { enableHighAccuracy:true, timeout:20000 });
+}
+function typeHome(){
+  const h = homePos(), text = prompt('Breite, Länge (z. B. 48.1371, 11.5754)', h ? h.lat + ', ' + h.lon : '');
+  if (!text) return;
+  const [lat, lon] = text.split(/[,;]\s+|;|,(?=\s*-?\d+\.)/).map(Number);
+  if (!(Math.abs(lat) <= 90 && Math.abs(lon) <= 180)){ $('loopMsg').textContent = 'Koordinaten nicht erkannt. Bitte mit Punkt als Dezimalzeichen.'; return; }
+  saveHome(lat, lon);
+}
+async function fetchLoop(home, radius, direction, profile){
+  const url = BROUTER + '?lonlats=' + home.lon + ',' + home.lat + '&profile=' + profile + '&alternativeidx=0&format=geojson&engineMode=4&roundTripDistance=' + Math.round(radius) + '&direction=' + direction;
+  let res;
+  try { res = await fetch(url); } catch(e){ throw new Error('Der Routendienst (brouter.de) ist nicht erreichbar.'); }
+  const text = await res.text();
+  let feature; try { feature = JSON.parse(text).features[0]; } catch(e){ throw new Error('Routendienst: ' + (text.trim().slice(0,160) || res.status)); }
+  return { length:Number(feature.properties['track-length']), points: feature.geometry.coordinates.map(c => [c[1], c[0], c[2] === undefined ? null : c[2]]) };
+}
+// Der Dienst kennt nur den Radius der Zwischenpunkte, deshalb wird er bis zur Wunschlänge nachgeregelt
+async function makeLoop(km){
+  const home = homePos(), want = km * 1000;
+  const chosen = $('loopDir').value, direction = chosen === '' ? Math.floor(Math.random() * 360) : Number(chosen);
+  let radius = want / 6, best = null, profile = 'fastbike-verylowtraffic', error = null;
+  for (let n = 0; n < 5; n++){
+    let r;
+    try { r = await fetchLoop(home, radius, direction, profile); }
+    catch(e){ error = e; if (profile !== 'fastbike'){ profile = 'fastbike'; continue; } break; }
+    if (!(r.length > 0)) break;
+    if (!best || Math.abs(r.length - want) < Math.abs(best.length - want)) best = r;
+    if (Math.abs(r.length - want) <= want * .1) break;
+    radius *= Math.max(.5, Math.min(1.7, want / r.length));
+  }
+  if (!best) throw error || new Error('Keine Route gefunden.');
+  const id = 'loop-' + Date.now();
+  return makeRoute(id, 'Rundtour ' + Math.round(best.length / 1000) + ' km vom ' + new Date().toLocaleDateString('de-DE'), best.points);
+}
+async function newLoop(){
+  if (!homePos()){ $('loopMsg').textContent = 'Bitte zuerst dein Zuhause speichern.'; return; }
+  const km = Number($('loopKm').value);
+  if (!(km >= 5 && km <= 200)){ $('loopMsg').textContent = 'Bitte eine Länge zwischen 5 und 200 km wählen.'; return; }
+  const button = $('loopGo'); button.disabled = true; $('loopMsg').textContent = 'Suche eine Runde …'; $('loopResult').hidden = true;
+  try {
+    loop = await makeLoop(km);
+    if (loop.pts.length < 2) throw new Error('Keine Route gefunden.');
+    showLoop(); $('loopMsg').textContent = '';
+  } catch(e){ log(e.message); $('loopMsg').textContent = e.message; }
+  button.disabled = false;
+}
+function showLoop(){
+  $('loopResult').hidden = false;
+  $('loopInfo').textContent = loop.name + ' · ' + de(Math.round(loop.length / 100) / 10) + ' km · ' + loop.climb + ' Höhenmeter';
+  if (loopMap){ loopMap.remove(); loopMap = null; }
+  $('loopMapBox').hidden = !window.L;
+  if (window.L){
+    loopMap = L.map('loopMapBox');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, referrerPolicy:'strict-origin-when-cross-origin', attribution:'© OpenStreetMap-Mitwirkende · Route: BRouter' }).addTo(loopMap);
+    const line = L.polyline(loop.pts.map(p => [p[0], p[1]]), { color:'#e11d48', weight:4 }).addTo(loopMap);
+    loopMap.fitBounds(line.getBounds(), { padding:[20,20] });
+  }
+  const e = loopFor && plan.find(x => x.id === loopFor);
+  $('loopSend').textContent = e && daysAhead(e.date) >= 0 && daysAhead(e.date) <= 6 ? 'An den BOLT senden (mit ' + definition(e).title + ')' : 'Route an den BOLT senden';
+}
+// FIT-Kursdatei (Strecke) für Wahoo
+function fitCourse(route){
+  const bytes = [], u8 = v => bytes.push(v & 255), u16 = v => { u8(v); u8(v >> 8); }, u32 = v => { u16(v); u16(v >>> 16); };
+  const def = (local, global, fields) => { u8(0x40 | local); u8(0); u8(0); u16(global); u8(fields.length); fields.forEach(f => f.forEach(u8)); };
+  const now = Math.round(Date.now() / 1000) - 631065600, semi = d => Math.round(d * 2**31 / 180) >>> 0;
+  const secs = m => Math.round(m / (SPEED / 3.6)), pts = route.pts, first = pts[0], last = pts[pts.length-1];
+  const name = new TextEncoder().encode(route.name).slice(0, 31);
+  def(0, 0, [[0,1,0],[1,2,0x84],[2,2,0x84],[4,4,0x86]]); u8(0); u8(6); u16(255); u16(0); u32(now);          // file_id: course
+  def(1, 31, [[4,1,0],[5,32,7]]); u8(1); u8(2); for (let i = 0; i < 32; i++) u8(name[i] || 0);               // course: Radfahren, Name
+  def(2, 19, [[253,4,0x86],[2,4,0x86],[3,4,0x85],[4,4,0x85],[5,4,0x85],[6,4,0x85],[7,4,0x86],[8,4,0x86],[9,4,0x86]]);
+  u8(2); u32(now + secs(route.length)); u32(now); u32(semi(first[0])); u32(semi(first[1])); u32(semi(last[0])); u32(semi(last[1]));
+  u32(secs(route.length) * 1000); u32(secs(route.length) * 1000); u32(Math.round(route.length * 100));
+  def(3, 21, [[253,4,0x86],[0,1,0],[1,1,0]]); u8(3); u32(now); u8(0); u8(0);                                    // Start
+  def(4, 20, [[253,4,0x86],[0,4,0x85],[1,4,0x85],[2,2,0x84],[5,4,0x86]]);
+  pts.forEach(p => { u8(4); u32(now + secs(p[3])); u32(semi(p[0])); u32(semi(p[1])); u16(Math.round((Math.max(-500, p[2]) + 500) * 5)); u32(Math.round(p[3] * 100)); });
+  u8(3); u32(now + secs(route.length)); u8(0); u8(4);                                                          // Stopp
+  const crc = data => { const t = [0,0xCC01,0xD801,0x1400,0xF001,0x3C00,0x2800,0xE401,0xA001,0x6C00,0x7800,0xB401,0x5000,0x9C01,0x8801,0x4400];
+    let c = 0; for (const b of data){ let x = t[c & 15]; c = (c >> 4) & 0x0FFF; c ^= x ^ t[b & 15]; x = t[c & 15]; c = (c >> 4) & 0x0FFF; c ^= x ^ t[(b >> 4) & 15]; } return c; };
+  const head = [14, 0x10, 0x54, 0x08]; const n = bytes.length;
+  head.push(n & 255, (n >> 8) & 255, (n >> 16) & 255, (n >>> 24) & 255, 46, 70, 73, 84);
+  const hc = crc(head); head.push(hc & 255, hc >> 8);
+  const all = head.concat(bytes), c = crc(all); all.push(c & 255, c >> 8);
+  return new Uint8Array(all);
+}
+// Lädt die Strecke zu Wahoo hoch und gibt deren Nummer zurück
+async function sendRouteFile(route){
+  if (!store.get('refresh') && !store.get('access')) throw new Error('Bitte zuerst unter Einstellungen mit Wahoo verbinden.');
+  if (route.wahooId) return route.wahooId;
+  const data = fitCourse(route); let s = ''; for (let i = 0; i < data.length; i += 32768) s += String.fromCharCode(...data.subarray(i, i + 32768));
+  let down = 0; for (let i = 1; i < route.pts.length; i++) down += Math.max(0, route.pts[i-1][2] - route.pts[i][2]);
+  const res = await post('/v1/routes', { 'route[file]':'data:application/vnd.fit;base64,' + btoa(s), 'route[filename]':'route.fit', 'route[external_id]':route.id,
+    'route[provider_updated_at]':new Date().toISOString(), 'route[name]':route.name, 'route[workout_type_family_id]':'0',
+    'route[start_lat]':String(route.pts[0][0]), 'route[start_lng]':String(route.pts[0][1]), 'route[distance]':String(Math.round(route.length)),
+    'route[ascent]':String(route.climb), 'route[descent]':String(Math.round(down)) });
+  route.wahooId = res.id; await putRoute(route);
+  return res.id;
+}
+async function sendLoop(route, button, msg){
+  button.disabled = true; msg.textContent = 'Sende …';
+  try {
+    const id = await sendRouteFile(route);
+    const e = loopFor && plan.find(x => x.id === loopFor);
+    if (e && e.status === 'open' && daysAhead(e.date) >= 0 && daysAhead(e.date) <= 6){
+      await unsend(e);
+      if (e.sent) throw new Error('Das bisherige Workout ließ sich nicht ersetzen.');
+      e.routeId = id; e.place = 'draussen'; await upload(e); render();
+      msg.textContent = 'Route und Workout sind bei Wahoo. BOLT synchronisieren.';
+    } else msg.textContent = 'Route ist bei Wahoo. BOLT synchronisieren.';
+  } catch(e){ log(e.message); msg.textContent = /Wahoo 40[13]/.test(e.message) ? 'Wahoo erlaubt das nicht. Bitte unter Einstellungen Wahoo neu verbinden.' : e.message; }
+  button.disabled = false;
+}
+function planLoop(e){
+  loopFor = e.id;
+  const minutes = definition(e).steps.reduce((a,s) => a + s[1], 0) / 60;
+  if (rr && !rr.t) finishRoute();
+  tab('route');
+  $('loopKm').value = Math.max(5, Math.round(minutes / 60 * SPEED));
+  $('loopFor').textContent = 'Für ' + definition(e).title + ' am ' + day(e.date).toLocaleDateString('de-DE') + ' (Länge aus der Dauer geschätzt).';
+  $('loopResult').hidden = true; $('loopMsg').textContent = ''; $('loopCard').scrollIntoView();
+}
+function initLoop(){
+  $('homeHere').onclick = locateHome; $('homeType').onclick = typeHome;
+  $('loopGo').onclick = newLoop; $('loopAgain').onclick = newLoop;
+  $('loopSave').onclick = async () => { await putRoute(loop); await renderRoutes(); $('loopMsg').textContent = 'Gespeichert, steht jetzt unten in der Liste.'; };
+  $('loopSend').onclick = () => sendLoop(loop, $('loopSend'), $('loopMsg'));
+  showHome();
+}
+
 async function init(){
   $('redirect').textContent = REDIRECT;
   $('ftp').value = store.get('ftp') || 140;
@@ -2050,6 +2388,8 @@ async function init(){
   catch(e){ log('Historie nicht verfügbar: ' + e.message); }
   await renderHome();
   initRoutes();
+  initLoop();
+  initSync();
   checkLive();
   $('version').textContent = 'Version ' + VERSION;
   const q = new URLSearchParams(location.search);
@@ -2063,6 +2403,7 @@ async function init(){
     } catch(e){ log(e.message); alert(e.message); }
   }
   if (store.get('refresh') || store.get('access')) $('bWahoo').textContent = 'Wahoo neu verbinden';
+  await cloudSync();
   autoSync();
 }
 init();
