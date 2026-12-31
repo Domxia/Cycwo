@@ -23,6 +23,11 @@
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
   #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
   .fitrow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start} .spark{flex:0 0 190px;height:190px;box-sizing:border-box;background:#f7eedf;border:1px solid #e2d3b5;border-radius:18px;padding:10px;display:flex;flex-direction:column}
+  .fitrow.stretch{align-items:stretch} .fitrow.stretch>.spark{height:auto} .fitrow.stretch>.spark svg{flex:1 1 0;height:0} .fitmain{flex:1;min-width:0}
+  .fitmain h4{margin:12px 0 4px;font-size:.8rem;letter-spacing:.06em;text-transform:uppercase;color:#7a705c}
+  .tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} .tiles>div{background:#f7eedf;border-radius:12px;padding:8px 10px}
+  .tiles b{display:block;font-size:2rem;line-height:1.2} .tiles small{display:block;color:#7a705c;font-size:.8rem}
+  .status{display:inline-block;background:#dcebd9;color:#245c33;border-radius:99px;padding:3px 12px;margin-top:6px} .status.tired{background:#f7d5cc;color:#8c2b1d} .status.neutral{background:#efe5cf;color:#5f5642}
   .spark svg{flex:1;width:100%;min-height:0;margin:6px 0} .spark .num{font-size:2rem;font-weight:700} #version{font-size:11px;color:#7a705c;text-align:center;margin-top:16px}
   #splash{position:fixed;inset:0;z-index:2000;background:#0e0f13;display:flex;justify-content:center;transition:opacity .4s}
   #splash img{height:100%;max-width:100%;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
@@ -122,12 +127,13 @@
   <div id="routePick">
     <div class="card" id="loopCard"><b>Rundtour ab Zuhause</b>
       <div id="homeInfo" class="muted"></div>
-      <button id="homeHere" class="alt">Standort als Zuhause speichern</button> <button id="homeType" class="alt">Koordinaten eingeben</button>
+      <button id="homeHere" class="alt">Zuhause neu festlegen</button> <button id="homeType" class="alt" hidden>Koordinaten eingeben</button>
       <div id="loopFor" class="muted"></div>
       <div>Länge <input id="loopKm" type="number" min="5" max="200" value="30" style="width:6ch"> km · Richtung
         <select id="loopDir"><option value="">zufällig</option><option value="0">Norden</option><option value="90">Osten</option><option value="180">Süden</option><option value="270">Westen</option></select>
         <button id="loopGo">Route erzeugen</button></div>
       <div id="loopMsg" class="muted"></div>
+      <div id="loopPast"></div>
       <div id="loopResult" hidden><div id="loopInfo"></div><div id="loopMapBox" style="height:320px;border-radius:12px;margin:6px 0"></div>
         <button id="loopSend">Route an den BOLT senden</button> <button id="loopSave" class="alt">Speichern</button> <button id="loopAgain" class="alt">Neu würfeln</button></div>
     </div>
@@ -281,7 +287,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.20 · 31.12.2026, 21:00 Uhr';
+const VERSION = '0.22 · 31.12.2026, 21:10 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -676,7 +682,7 @@ $('bEnd').onclick = () => { if (confirm('Training wirklich beenden?')) finish();
 // Antippen eines Reiters zeigt immer dessen Startansicht
 function navTo(name){
   if (name === 'hist'){ closeRide(); calDay = null; renderHistory().catch(e => log(e.message)); window.scrollTo(0, 0); }
-  if (name === 'route'){ loopFor = null; $('loopFor').textContent = ''; $('loopResult').hidden = true; }
+  if (name === 'route'){ loopFor = null; $('loopFor').textContent = ''; $('loopResult').hidden = true; $('loopPast').textContent = ''; $('loopMsg').textContent = ''; }
   if (name === 'route' && rr){
     if (!rr.t) finishRoute(); // noch nicht gestartet: zurück zur Streckenauswahl
     else if (!$('tab-route').hidden && confirm('Die laufende Fahrt beenden und zur Streckenauswahl wechseln?')){ finishRoute(); return; }
@@ -1290,6 +1296,25 @@ function outlook(g, longest){
   return [text + 'Dafür müsste deine lange Fahrt um rund ' + pct + ' % pro Woche wachsen. ' +
     (rate <= .08 ? 'Du liegst gut in der Zeit.' : rate <= .12 ? 'Das ist machbar, aber knapp.' : 'Das ist zu steil. Plane mehr Zeit oder eine Etappe ein.'), rate <= .08 ? 'good' : 'warn'];
 }
+function fitnessCard(box, rides){
+  const f = fitness(rides), est = estimates(rides), form = f ? f.ctl - f.atl : 0;
+  const card = el('div', null, 'card'), head = el('div', null, 'fitmain'), wrap = el('div', null, 'fitrow stretch'), left = el('div', null, 'fitmain');
+  const [state, cls] = !f ? ['Noch keine Fahrten gespeichert', 'neutral'] : f.days < 42 ? ['Erst ' + f.days + ' Tage Daten, aussagekräftig ab etwa 6 Wochen', 'neutral']
+    : form < -20 ? ['Stark ermüdet, plane Erholung ein', 'tired'] : form > 5 ? ['Gut erholt', ''] : ['Normal belastet', ''];
+  head.append(el('b', 'Deine Fitness'), el('br'), el('span', '● ' + state, 'status ' + cls));
+  if (est.vo2 && !est.own) head.append(el('div', 'Für ein genaueres VO₂max trag in den Einstellungen dein Körpergewicht ein (gerechnet: ' + est.kg + ' kg).', 'muted'));
+  const tiles = (title, list) => {
+    const grid = el('div', null, 'tiles');
+    list.forEach(([name, value, note]) => { const t = el('div', name); t.append(el('b', value), el('small', note)); grid.append(t); });
+    // die erste Überschrift steht über der Zeile, damit Graph und oberste Kacheln bündig beginnen
+    (left.childElementCount ? left : head).append(el('h4', title)); left.append(grid); return grid;
+  };
+  const power = tiles('Leistung', [['FTP', ftp() + ' W', est.ftp ? 'aus Fahrten: mind. ' + est.ftp + ' W' : 'eingestellter Wert'],
+    ['VO₂max', est.vo2 ? '≥ ' + est.vo2 : '–', 'ml/kg/min, Schätzung'], ['Beste 5 min', est.p5 ? est.p5 + ' W' : '–', 'letzte 90 Tage']]);
+  if (est.ftp >= ftp() + 3 && est.ftp <= 500) power.firstChild.append(button2(est.ftp + ' W übernehmen', async () => { await setFtp(est.ftp); renderHome(); }, 'alt'));
+  tiles('Trainingszustand', [['Fitness', f ? String(f.ctl) : '–', 'Schnitt 6 Wochen'], ['Ermüdung', f ? String(f.atl) : '–', 'Schnitt 1 Woche'], ['Form', f ? (form > 0 ? '+' : '') + form : '–', 'Fitness − Ermüdung']]);
+  wrap.append(left, spark(f)); card.append(head, wrap); box.append(card);
+}
 async function renderHome(){
   let rides = [];
   try { rides = (await allRides()).sort((a,b) => b.start.localeCompare(a.start)); } catch(e){ log(e.message); }
@@ -1297,19 +1322,7 @@ async function renderHome(){
   const card = (title, ...lines) => { const c = el('div', null, 'card'); c.append(el('b', title)); lines.forEach(([t, cls]) => c.append(el('div', t, cls || ''))); box.append(c); return c; };
   const since = n => rides.filter(r => -daysAhead(iso(new Date(r.start))) <= n);
 
-  const f = fitness(rides), lines = [['FTP: ' + ftp() + ' W']];
-  if (f){
-    const form = f.ctl - f.atl;
-    lines.push(['Fitness ' + f.ctl + ' · Ermüdung ' + f.atl + ' · Form ' + (form > 0 ? '+' : '') + form]);
-    lines.push([f.days < 42 ? 'Die Werte sind noch nicht aussagekräftig: erst ' + f.days + ' Tage Daten, sinnvoll ab etwa 6 Wochen.' : form < -20 ? 'Du bist stark ermüdet, plane Erholung ein.' : form > 5 ? 'Du bist gut erholt.' : 'Belastung und Erholung sind im normalen Bereich.', 'muted']);
-  } else lines.push(['Noch keine Fahrten gespeichert.', 'muted']);
-  const est = estimates(rides);
-  if (est.vo2) lines.push(['VO₂max (geschätzt): etwa ' + est.vo2 + ' ml/kg/min oder mehr'],
-    ['Aus deinen besten 5 Minuten (' + est.p5 + ' W) bei ' + est.kg + ' kg' + (est.own ? '' : ' (Körpergewicht bitte in den Einstellungen eintragen)') + '.', 'muted']);
-  if (est.ftp) lines.push(['FTP laut Fahrten der letzten 90 Tage: mindestens ' + est.ftp + ' W']);
-  const fc = card('Deine Fitness', ...lines);
-  if (est.ftp >= ftp() + 3 && est.ftp <= 500) fc.append(button2('FTP ' + est.ftp + ' W übernehmen', async () => { await setFtp(est.ftp); renderHome(); }, 'alt'));
-  withArt(fc, spark(f));
+  fitnessCard(box, rides);
 
   const g = goal(), longest = since(42).reduce((m, r) => Math.max(m, r.summary.dur / 3600), 0);
   const due = plan.filter(e => ['a','b','long'].includes(e.type) && daysAhead(e.date) < 0 && daysAhead(e.date) >= -28);
@@ -2242,11 +2255,33 @@ function showHome(){
 function saveHome(lat, lon, note){
   store.set('home', JSON.stringify({ lat:+lat.toFixed(5), lon:+lon.toFixed(5) })); showHome(); $('loopMsg').textContent = note || '';
 }
-function locateHome(){
-  if (!navigator.geolocation){ $('loopMsg').textContent = 'Dieser Browser liefert keinen Standort.'; return; }
+const getPosition = () => new Promise((ok, no) => {
+  if (!navigator.geolocation) return no(new Error('Dieser Browser liefert keinen Standort'));
+  navigator.geolocation.getCurrentPosition(p => ok({ lat:p.coords.latitude, lon:p.coords.longitude, accuracy:p.coords.accuracy }), no, { enableHighAccuracy:true, timeout:15000, maximumAge:60000 });
+});
+async function locateHome(){
   $('loopMsg').textContent = 'Standort wird bestimmt …';
-  navigator.geolocation.getCurrentPosition(p => saveHome(p.coords.latitude, p.coords.longitude, 'Genauigkeit etwa ' + Math.round(p.coords.accuracy) + ' m.' + (p.coords.accuracy > 200 ? ' Das ist ungenau, ggf. am Fenster wiederholen.' : '')),
-    e => { $('loopMsg').textContent = 'Standort nicht verfügbar (' + e.message + '). Du kannst die Koordinaten auch eintippen.'; }, { enableHighAccuracy:true, timeout:20000 });
+  try {
+    const p = await getPosition();
+    saveHome(p.lat, p.lon, 'Genauigkeit etwa ' + Math.round(p.accuracy) + ' m.' + (p.accuracy > 200 ? ' Das ist ungenau, ggf. am Fenster wiederholen.' : ''));
+  } catch(e){ $('homeType').hidden = false; $('loopMsg').textContent = 'Standort nicht verfügbar (' + e.message + '). Du kannst die Koordinaten auch eintippen.'; }
+}
+// Startpunkt einer Runde: der Standort wird abgefragt; in der Nähe von zu Hause zählt das gespeicherte Zuhause
+async function startPoint(){
+  const home = homePos(); let here = null, error = null;
+  $('loopMsg').textContent = 'Standort wird bestimmt …';
+  try { here = await getPosition(); } catch(e){ error = e; }
+  if (!here){
+    if (home) return home;
+    $('homeType').hidden = false; throw new Error('Standort nicht verfügbar (' + error.message + '). Bitte Standort erlauben oder die Koordinaten eintippen.');
+  }
+  if (!home){
+    if (confirm('Diesen Standort als Zuhause speichern?')) saveHome(here.lat, here.lon);
+    return here;
+  }
+  const away = metres([home.lat, home.lon], [here.lat, here.lon]);
+  if (away > Math.max(500, here.accuracy) && confirm('Du bist etwa ' + de(Math.round(away / 100) / 10) + ' km von zu Hause entfernt. Ab hier starten? (Abbrechen: ab Zuhause)')) return here;
+  return home;
 }
 function typeHome(){
   const h = homePos(), text = prompt('Breite, Länge (z. B. 48.1371, 11.5754)', h ? h.lat + ', ' + h.lon : '');
@@ -2264,8 +2299,8 @@ async function fetchLoop(home, radius, direction, profile){
   return { length:Number(feature.properties['track-length']), points: feature.geometry.coordinates.map(c => [c[1], c[0], c[2] === undefined ? null : c[2]]) };
 }
 // Der Dienst kennt nur den Radius der Zwischenpunkte, deshalb wird er bis zur Wunschlänge nachgeregelt
-async function makeLoop(km){
-  const home = homePos(), want = km * 1000;
+async function makeLoop(km, home){
+  const want = km * 1000;
   const chosen = $('loopDir').value, direction = chosen === '' ? Math.floor(Math.random() * 360) : Number(chosen);
   let radius = want / 6, best = null, profile = 'fastbike-verylowtraffic', error = null;
   for (let n = 0; n < 5; n++){
@@ -2281,17 +2316,45 @@ async function makeLoop(km){
   const id = 'loop-' + Date.now();
   return makeRoute(id, 'Rundtour ' + Math.round(best.length / 1000) + ' km vom ' + new Date().toLocaleDateString('de-DE'), best.points);
 }
+// Schon gefahrene Runden: gleicher Start (bis 1 km) und Länge höchstens 15 % daneben
+async function pastLoops(km, start){
+  const found = [];
+  for (const r of await allRides()){
+    if (!r.data || !r.summary.dist || Math.abs(r.summary.dist - km) > km * .15) continue;
+    const i = r.data.lat.findIndex((a, n) => a !== null && r.data.lon[n] !== null);
+    if (i < 0 || metres([start.lat, start.lon], [r.data.lat[i], r.data.lon[i]]) > 1000) continue;
+    found.push(r);
+  }
+  // dieselbe Fahrt kann doppelt vorliegen (z. B. aus Datei und Wahoo)
+  return found.sort((a,b) => Math.abs(a.summary.dist - km) - Math.abs(b.summary.dist - km))
+    .filter((r, n, all) => all.findIndex(o => o.start.slice(0,10) === r.start.slice(0,10) && Math.abs(o.summary.dist - r.summary.dist) < .3) === n).slice(0, 4);
+}
+function showPast(rides){
+  const box = $('loopPast'); box.textContent = '';
+  if (!rides.length) return;
+  box.append(el('b', 'Schon gefahren, ähnlich lang und gleicher Start'));
+  rides.forEach(r => {
+    const row = el('div', dateText(r.start) + ' · ' + r.name + ' · ' + de(r.summary.dist) + ' km' + (r.summary.climb !== null ? ' · ' + r.summary.climb + ' Höhenmeter' : '') + ' ', 'row');
+    row.append(button2('Ansehen', () => {
+      loop = makeRoute('hist-' + r.id, r.name + ' (' + dateText(r.start) + ')', r.data.lat.map((a, i) => [a, r.data.lon[i], r.data.alt[i]]));
+      allRoutes().then(saved => { const old = saved.find(x => x.id === loop.id); if (old) loop.wahooId = old.wahooId; showLoop(); $('loopResult').scrollIntoView({ block:'nearest' }); });
+    }, 'alt'));
+    box.append(row);
+  });
+}
 async function newLoop(){
-  if (!homePos()){ $('loopMsg').textContent = 'Bitte zuerst dein Zuhause speichern.'; return; }
   const km = Number($('loopKm').value);
   if (!(km >= 5 && km <= 200)){ $('loopMsg').textContent = 'Bitte eine Länge zwischen 5 und 200 km wählen.'; return; }
-  const button = $('loopGo'); button.disabled = true; $('loopMsg').textContent = 'Suche eine Runde …'; $('loopResult').hidden = true;
+  const button = $('loopGo'); button.disabled = $('loopAgain').disabled = true; $('loopResult').hidden = true; $('loopPast').textContent = '';
   try {
-    loop = await makeLoop(km);
+    const start = await startPoint();
+    showPast(await pastLoops(km, start));
+    $('loopMsg').textContent = 'Suche eine Runde …';
+    loop = await makeLoop(km, start);
     if (loop.pts.length < 2) throw new Error('Keine Route gefunden.');
     showLoop(); $('loopMsg').textContent = '';
   } catch(e){ log(e.message); $('loopMsg').textContent = e.message; }
-  button.disabled = false;
+  button.disabled = $('loopAgain').disabled = false;
 }
 function showLoop(){
   $('loopResult').hidden = false;
@@ -2365,7 +2428,8 @@ function planLoop(e){
   tab('route');
   $('loopKm').value = Math.max(5, Math.round(minutes / 60 * SPEED));
   $('loopFor').textContent = 'Für ' + definition(e).title + ' am ' + day(e.date).toLocaleDateString('de-DE') + ' (Länge aus der Dauer geschätzt).';
-  $('loopResult').hidden = true; $('loopMsg').textContent = ''; $('loopCard').scrollIntoView();
+  $('loopCard').scrollIntoView();
+  newLoop();
 }
 function initLoop(){
   $('homeHere').onclick = locateHome; $('homeType').onclick = typeHome;
