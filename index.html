@@ -39,6 +39,10 @@
   .plot{display:grid;grid-template-columns:3.5em minmax(0,1fr);margin:10px 14px 0 0;font-size:.75rem;color:#6f6552}
   .plot svg{width:100%;height:130px;display:block;overflow:visible} .ylab,.xlab{position:relative}
   .ylab span{position:absolute;right:6px;transform:translateY(-50%)} .xlab{grid-column:2;height:1.5em} .xlab span{position:absolute;top:3px;transform:translateX(-50%)} .axis{font-size:.75rem;text-align:center}
+  .profileplot .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:160px} .profileplot{grid-template-columns:4.5em minmax(0,1fr)}
+  .cursor{position:absolute;top:0;bottom:0;width:2px;background:#2d2a22;pointer-events:none}
+  .tip{position:absolute;top:0;background:#fffdf8;border:1px solid #d9c9a8;border-radius:8px;padding:6px 10px;margin:0 8px;color:#2d2a22;white-space:nowrap;pointer-events:none;z-index:2}
+  #map{isolation:isolate}
   .yearbar{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:14px 0 8px} .legend{display:flex;gap:16px;font-size:.85rem} .legend span{display:flex;align-items:center;gap:4px}
   .months{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-flow:dense;gap:8px;align-items:start}
   .month{background:#fffaf1;border:1px solid #e2d3b5;border-radius:10px;padding:8px} .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:.75rem;color:#7a705c}
@@ -252,7 +256,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.16 · 31.12.2026, 13:15 Uhr';
+const VERSION = '0.17 · 31.12.2026, 13:30 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -553,7 +557,7 @@ $('bMoreInt').onclick = () => { run.factor = Math.min(1.3, +(run.factor + .05).t
 $('bEnd').onclick = () => { if (confirm('Training wirklich beenden?')) finish(); };
 // Antippen eines Reiters zeigt immer dessen Startansicht
 function navTo(name){
-  if (name === 'hist') closeRide();
+  if (name === 'hist'){ closeRide(); calDay = null; renderHistory().catch(e => log(e.message)); window.scrollTo(0, 0); }
   if (name === 'route' && rr){
     if (!rr.t) finishRoute(); // noch nicht gestartet: zurück zur Streckenauswahl
     else if (!$('tab-route').hidden && confirm('Die laufende Fahrt beenden und zur Streckenauswahl wechseln?')){ finishRoute(); return; }
@@ -776,7 +780,7 @@ async function syncWahoo(){
         }
       }
       if (!sum || !sum.duration_active_accum) continue;
-      const ride = { id, source:'wahoo', start:w.starts, name:w.name || sum.name || 'Fahrt', wahoo:sum, data:null,
+      const ride = { id, source:'wahoo', start:w.starts, name:old && old.renamed ? old.name : w.name || sum.name || 'Fahrt', renamed:!!(old && old.renamed), wahoo:sum, data:null,
         summary:{ dur:num(sum.duration_active_accum), pAvg:num(sum.power_avg), np:num(sum.power_bike_np_last), hAvg:num(sum.heart_rate_avg), hMax:null,
           cAvg:num(sum.cadence_avg), dist: sum.distance_accum ? Math.round(Number(sum.distance_accum)/100)/10 : null, climb:num(sum.ascent_accum), load:num(sum.power_bike_tss_last) } };
       if (sum.file && sum.file.url){
@@ -807,7 +811,9 @@ async function dedupe(){
   for (const f of rides.filter(r => r.source === 'file')){
     const w = rides.find(r => r.source === 'wahoo' && Math.abs(new Date(r.start) - new Date(f.start)) < 120000);
     if (!w) continue;
-    if (!w.data && f.data) await putRide({ ...w, data:f.data, summary:f.summary });
+    if (f.renamed && !w.renamed){ w.name = f.name; w.renamed = true; }
+    if (!w.data && f.data){ w.data = f.data; w.summary = f.summary; }
+    await putRide(w);
     await delRide(f.id);
   }
 }
@@ -901,6 +907,45 @@ function renderCalendar(rides){
   box.append(bar, total, months);
   if (!keys.length) box.append(el('div', 'Noch keine Fahrten gespeichert.', 'card'));
 }
+// Höhenprofil über die Strecke; mit dem Finger entlangfahren zeigt Werte und Ort
+function elevationProfile(d){
+  const idx = []; d.dist.forEach((v, i) => { if (v !== null && d.alt[i] !== null) idx.push(i); });
+  if (idx.length < 2) return null;
+  const total = d.dist[idx[idx.length-1]] / 1000; if (!(total > 0)) return null;
+  const alts = idx.map(i => d.alt[i]), min = alts.reduce((a,b) => Math.min(a,b)), max = alts.reduce((a,b) => Math.max(a,b));
+  const nice = (range, parts) => { const raw = range / parts, mag = 10 ** Math.floor(Math.log10(raw)); return [1,2,5,10].find(f => f * mag >= raw) * mag; };
+  const ys = nice(Math.max(100, max - min), 4), lo = Math.floor(min / ys) * ys, hi = Math.max(lo + 100, Math.ceil(max / ys) * ys), xs = nice(total, 7);
+  const px = m => m / 1000 / total * 1000, py = a => 100 - (a - lo) / (hi - lo) * 100;
+  let grid = '', ylab = '', xlab = '';
+  for (let v = lo; v <= hi + ys/2; v += ys){ if (v > hi) break; grid += '<path vector-effect="non-scaling-stroke" d="M0 ' + py(v) + 'H1000"/>'; ylab += '<span style="top:' + py(v) + '%">' + Math.round(v) + ' m</span>'; }
+  for (let k = 0; k <= total; k += xs){ grid += '<path vector-effect="non-scaling-stroke" d="M' + k / total * 1000 + ' 0V100"/>'; xlab += '<span style="left:' + k / total * 100 + '%">' + (+k.toFixed(1)).toLocaleString('de-DE') + ' km</span>'; }
+  const step = Math.max(1, Math.floor(idx.length / 1200));
+  const line = idx.filter((_, n) => n % step === 0 || n === idx.length-1).map(i => px(d.dist[i]).toFixed(1) + ',' + py(d.alt[i]).toFixed(1)).join(' ');
+  const card = el('div', null, 'card');
+  card.innerHTML = 'Höhenprofil <span class="muted">· zum Ablesen antippen oder entlangfahren</span><div class="plot profileplot"><div class="ylab">' + ylab + '</div>' +
+    '<div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none"><g stroke="#e2d3b5" fill="none">' + grid + '</g><polygon points="0,100 ' + line + ' 1000,100" fill="#d5c3a0"/></svg>' +
+    '<div class="cursor" hidden></div><div class="tip" hidden></div></div><div class="xlab">' + xlab + '</div></div>';
+  const area = card.querySelector('.area'), cursor = card.querySelector('.cursor'), tip = card.querySelector('.tip');
+  let dot = null;
+  const near = m => { let a = 0, b = idx.length - 1; while (a < b){ const c = (a + b) >> 1; if (d.dist[idx[c]] < m) a = c + 1; else b = c; } return a; };
+  const show = ev => {
+    const rect = area.getBoundingClientRect(), share = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+    const m = share * total * 1000, i = idx[near(m)], a = idx[near(d.dist[i] - 50)], b = idx[near(d.dist[i] + 50)];
+    const run = d.dist[b] - d.dist[a], grade = run > 20 ? (d.alt[b] - d.alt[a]) / run * 100 : 0, t = d.s[i];
+    cursor.hidden = tip.hidden = false; cursor.style.left = share * 100 + '%';
+    tip.style.left = share < .6 ? share * 100 + '%' : ''; tip.style.right = share < .6 ? '' : (1 - share) * 100 + '%';
+    const one = v => v.toLocaleString('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 });
+    tip.innerHTML = Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(Math.floor(t % 60)) + '<br>Entfernung: <b>' + one(d.dist[i] / 1000) + ' km</b><br>Höhe: <b>' +
+      Math.round(d.alt[i]) + ' m</b><br>Steigung: <b>' + one(grade) + ' %</b>';
+    if (map && window.L && d.lat[i] !== null && d.lon[i] !== null){
+      if (!dot || !map.hasLayer(dot)) dot = L.circleMarker([d.lat[i], d.lon[i]], { radius:8, color:'#fff', fillColor:'#2d2a22', fillOpacity:1 }).addTo(map);
+      else dot.setLatLng([d.lat[i], d.lon[i]]);
+    }
+  };
+  area.onpointerdown = show; area.onpointermove = show;
+  return card;
+}
+
 // Liniendiagramm über die Zeit seit dem Start, mit beschrifteten Achsen
 function chart(title, x, y, color, unit, fromMin){
   if (!y.some(v => v !== null)) return '';
@@ -950,10 +995,16 @@ function track(d){
   const line = pts.filter((_, i) => i % step === 0).map((p, i) => ((p[1]*k - x0) * sc + 10).toFixed(1) + ',' + ((y1 - p[0]) * sc + 10).toFixed(1)).join(' ');
   return '<div class="card">Strecke<svg viewBox="0 0 ' + ((x1-x0)*sc + 20) + ' ' + ((y1-y0)*sc + 20) + '" class="map"><polyline points="' + line + '" fill="none" stroke="#16a34a" stroke-width="3"/></svg></div>';
 }
+function rename(item, save){
+  const name = (prompt('Neuer Name', item.name) || '').trim();
+  if (!name || name === item.name) return;
+  item.name = name; item.renamed = true;
+  save().catch(e => { log(e.message); alert('Der Name konnte nicht gespeichert werden.'); });
+}
 async function showRide(id){
   const r = await getRide(id), s = r.summary, box = $('rideDetail');
   $('histList').hidden = true; box.hidden = false; box.textContent = '';
-  box.append(el('h2', r.name), el('div', dateText(r.start), 'muted'));
+  box.append(el('h2', r.name), el('div', dateText(r.start), 'muted'), button2('✎ Umbenennen', () => rename(r, async () => { await putRide(r); await renderHistory(); showRide(r.id); }), 'alt'));
   const grid = el('div', null, 'grid');
   [['Dauer', hms(s.dur)], ['Strecke (km)', s.dist], ['Höhenmeter', s.climb], ['Ø Leistung (W)', s.pAvg], ['Normalisiert (W)', s.np], ['Ø Puls', s.hAvg], ['Max. Puls', s.hMax], ['Ø Trittfrequenz', s.cAvg], ['Belastung', s.load]]
     .filter(([, v]) => v !== null).forEach(([k, v]) => { const b = el('div', k, 'box'); b.append(el('div', typeof v === 'number' ? de(v) : v, 'mid')); grid.append(b); });
@@ -961,9 +1012,11 @@ async function showRide(id){
   if (r.data){
     const d = r.data, g = el('div');
     const hasMap = d.lat.some(a => a !== null);
-    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Strecke', d.s, d.dist.map(v => v === null ? null : v / 1000), '#6b4fb3', 'km') + chart('Höhe', d.s, d.alt, '#8a806c', 'm', true) + chart('Geschwindigkeit', d.s, speeds(d), '#1f7a6d', 'km/h') + chart('Leistung', d.s, d.p, '#2f6db0', 'W') + chart('Puls', d.s, d.h, '#c0392b', 'Schläge/min', true) + chart('Trittfrequenz', d.s, d.c, '#b7791f', 'U/min');
+    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Geschwindigkeit', d.s, speeds(d), '#1f7a6d', 'km/h') + chart('Leistung', d.s, d.p, '#2f6db0', 'W') + chart('Puls', d.s, d.h, '#c0392b', 'Schläge/min', true) + chart('Trittfrequenz', d.s, d.c, '#b7791f', 'U/min');
     box.append(g);
     if (hasMap) drawMap(g.querySelector('#map'), d);
+    const prof = elevationProfile(d);
+    if (prof){ const m = g.querySelector('#map, .map'); if (m) (m.closest('.card') || m).after(prof); else g.prepend(prof); }
   } else box.append(el('div', 'Für diese Fahrt liegen nur Durchschnittswerte vor. Du kannst die FIT-Datei importieren.', 'card muted'));
   const e = r.eventId && plan.find(x => x.id === r.eventId);
   if (e) box.append(button2('▶ Erneut fahren', () => select({ ...e, repeat:true }), ''));
@@ -1281,15 +1334,17 @@ async function renderRoutes(){
   const list = $('routeList'); list.textContent = '';
   const routes = await allRoutes();
   const rides = (await allRides()).filter(r => r.data && r.data.lat.some(a => a !== null) && r.source !== 'app').sort((a,b) => b.start.localeCompare(a.start));
-  const row = (title, info, load, remove) => {
+  const row = (title, info, load, edit, remove) => {
     const c = el('div', null, 'card'); c.append(el('b', title), el('div', info, 'muted'), button2('Auswählen', () => chooseRoute(load()), ''));
+    c.append(button2('✎ Umbenennen', edit, 'alt'));
     if (remove) c.append(button2('Löschen', async () => { if (confirm('Route löschen?')){ await remove(); renderRoutes(); } }, 'alt'));
     list.append(c);
   };
   if (!routes.length && !rides.length) list.append(el('div', 'Noch keine Strecken. Lade eine GPX-Datei oder Fahrten mit GPS in die Historie.', 'card'));
-  routes.forEach(r => row(r.name, de(Math.round(r.length / 100) / 10) + ' km · ' + r.climb + ' Höhenmeter · GPX', () => r, () => delRoute(r.id)));
+  routes.forEach(r => row(r.name, de(Math.round(r.length / 100) / 10) + ' km · ' + r.climb + ' Höhenmeter · GPX', () => r, () => rename(r, async () => { await putRoute(r); await renderRoutes(); }), () => delRoute(r.id)));
   rides.forEach(r => row(r.name, dateText(r.start) + ' · ' + (r.summary.dist !== null ? de(r.summary.dist) + ' km' : '') + (r.summary.climb !== null ? ' · ' + r.summary.climb + ' Höhenmeter' : ''),
-    () => makeRoute(r.id, r.name, r.data.lat.map((a, i) => [a, r.data.lon[i], r.data.alt[i]]))));
+    () => makeRoute(r.id, r.name, r.data.lat.map((a, i) => [a, r.data.lon[i], r.data.alt[i]])),
+    () => rename(r, async () => { await putRide(r); await renderHistory(); await renderRoutes(); })));
 }
 // Position und Steigung an der Stelle m (Meter ab Start)
 function at(route, m){
