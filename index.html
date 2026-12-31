@@ -26,12 +26,17 @@
   .spark svg{flex:1;width:100%;min-height:0;margin:6px 0} .spark .num{font-size:2rem;font-weight:700} #version{font-size:11px;color:#7a705c;text-align:center;margin-top:16px}
   #splash{position:fixed;inset:0;z-index:2000;background:#0e0f13;display:flex;justify-content:center;transition:opacity .4s}
   #splash img{height:100%;max-width:100%;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
+  #world{height:52vh;border-radius:12px;margin:6px 0;overflow:hidden;background:#bfe0f5} #world canvas{display:block}
   #map3d{height:42vh;border-radius:12px;margin:6px 0;overflow:hidden;background:linear-gradient(#5b8fd6,#cfe2f7 45%,#222 46%)} #map3d .maplibregl-ctrl-attrib{color:#000}
   .muted{color:#6f6552} .warn{color:#9a5b00}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
   .box{background:#fffaf1;border:1px solid #e2d3b5;border-radius:12px;padding:10px;text-align:center}
   .val{font-size:3.4rem;font-weight:700;font-variant-numeric:tabular-nums}
   #graph{width:100%;height:90px;display:block}
+  .intRow{display:flex;gap:6px;align-items:stretch;margin:4px 0} .intRow button{flex:1;font-size:1.2rem;padding:16px 4px;margin:0} #intensity{font-weight:bold;font-size:1.5rem}
+  .box.low{background:#ffd98a;border-color:#d98a00} .box.high{background:#f7b9a8;border-color:#b83a2a}
+  #tab-train.finished>.grid,.finished #graph,.finished .controls,.finished #next{display:none}
+  button.pen{background:none;color:#2d2a22;padding:2px 10px;margin:0 0 0 4px;font-size:1.2rem;vertical-align:middle}
   #log{font:12px monospace;background:#fffdf8;border:1px solid #e2d3b5;padding:8px;height:140px;overflow:auto;white-space:pre-wrap;user-select:text}
   [hidden]{display:none!important}
   #lost{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#b45309;color:#fff;border-radius:10px;padding:12px;text-align:center}
@@ -39,7 +44,7 @@
   .plot{display:grid;grid-template-columns:3.5em minmax(0,1fr);margin:10px 14px 0 0;font-size:.75rem;color:#6f6552}
   .plot svg{width:100%;height:130px;display:block;overflow:visible} .ylab,.xlab{position:relative}
   .ylab span{position:absolute;right:6px;transform:translateY(-50%)} .xlab{grid-column:2;height:1.5em} .xlab span{position:absolute;top:3px;transform:translateX(-50%)} .axis{font-size:.75rem;text-align:center}
-  .profileplot .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:160px} .profileplot{grid-template-columns:4.5em minmax(0,1fr)}
+  .plot .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:160px} .profileplot{grid-template-columns:4.5em minmax(0,1fr)}
   .cursor{position:absolute;top:0;bottom:0;width:2px;background:#2d2a22;pointer-events:none}
   .tip{position:absolute;top:0;background:#fffdf8;border:1px solid #d9c9a8;border-radius:8px;padding:6px 10px;margin:0 8px;color:#2d2a22;white-space:nowrap;pointer-events:none;z-index:2}
   #map{isolation:isolate}
@@ -81,7 +86,7 @@
 <section id="tab-home"><div id="home"></div><div id="version"></div></section>
 
 <section id="tab-plan" hidden>
-  <button id="bMore" class="alt">Ganzen Plan zeigen</button> <button id="bDone" class="alt">Erledigte anzeigen</button>
+  <button id="bMore" class="alt">Ganzen Plan zeigen</button>
   <div id="banner"></div>
   <div id="list"></div>
   
@@ -94,19 +99,21 @@
   <div class="grid">
     <div class="box">Ziel (W)<div class="val" id="target">–</div></div>
     <div class="box">Leistung (W)<div class="val" id="power">–</div></div>
-    <div class="box">Trittfrequenz<div class="val" id="cadence">–</div></div>
+    <div class="box" id="cadBox"><span id="cadLabel">Trittfrequenz</span><div class="val" id="cadence">–</div></div>
     <div class="box">Puls<div class="val" id="hr">–</div></div>
     <div class="box">Abschnitt<div class="val" id="stepLeft">–</div></div>
     <div class="box">Gesamt Rest<div class="val" id="totalLeft">–</div></div>
   </div>
   <div id="next" class="muted"></div>
   <svg id="graph" viewBox="0 0 1000 100" preserveAspectRatio="none"></svg>
-  <button id="bGo" disabled>Start</button>
-  <button id="bSkip" class="alt" disabled>Abschnitt überspringen</button>
-  <button id="bLess" class="alt" disabled>Intensität −5 %</button>
-  <button id="bMoreInt" class="alt" disabled>Intensität +5 %</button>
-  <span id="intensity"></span>
-  <button id="bEnd" class="stop" disabled>Beenden</button>
+  <div class="controls">
+    <button id="bGo" class="big" disabled>Start</button>
+    <div class="intRow"><button id="bLess" class="alt" disabled>Intensität −5 %</button><button id="intensity" class="alt" disabled title="Zurück auf 100 %">100 %</button><button id="bMoreInt" class="alt" disabled>Intensität +5 %</button></div>
+    <button id="bErg" class="alt" disabled>ERG an</button> <button id="bAuto" class="alt">Auto-Pause an</button>
+    <button id="bSkip" class="alt" disabled>Abschnitt überspringen</button>
+    <button id="bEnd" class="stop" disabled>Beenden</button>
+  </div>
+  <div id="summary"></div>
 </section>
 
 <section id="tab-ex" hidden><div id="exercise"></div></section>
@@ -118,9 +125,10 @@
   </div>
   <div id="routeRide" hidden>
     <h2 id="routeName"></h2>
-    <div><button id="view-2d">Karte</button><button id="view-sat" class="alt">3D Luftbild</button><button id="view-map" class="alt">3D Karte</button></div>
+    <div><button id="view-2d">Karte</button><button id="view-sat" class="alt">3D Luftbild</button><button id="view-map" class="alt">3D Karte</button><button id="view-world" class="alt" hidden>Spielwelt</button></div>
     <div id="routeMap"></div>
     <div id="map3d" hidden></div>
+    <div id="world" hidden></div>
     <svg id="profile" viewBox="0 0 1000 100" preserveAspectRatio="none"></svg>
     <div class="grid small"><div class="box">Leistung (W)<div class="val" id="rPower">–</div></div><div class="box">Tempo (km/h)<div class="val" id="rSpeed">–</div></div><div class="box">Steigung<div class="val" id="rGrade">–</div></div><div class="box">Puls<div class="val" id="rHr">–</div></div><div class="box">Trittfrequenz<div class="val" id="rCad">–</div></div><div class="box">km gefahren<div class="val" id="rDone">–</div></div><div class="box">km übrig<div class="val" id="rLeft">–</div></div><div class="box">Zeit<div class="val" id="rTime">–</div></div></div>
     <button id="rGo" class="big on">Start</button>
@@ -129,7 +137,8 @@
     <div id="ergRow" class="card" hidden>Vorgabe: <select id="routeWorkout"></select><br>
       <button id="rLess" class="alt">−10</button> <b id="rWatts"></b> <button id="rMore" class="alt">+10</button> <span id="rStep" class="muted"></span></div>
     <div id="simRow" class="card">Steigungsstärke: <select id="difficulty"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></div>
-    <label class="muted">Gewicht Fahrer + Rad (kg), für das Tempo: <input id="mass" type="number" min="40" max="200" style="width:7ch"></label>
+    <label class="muted">Gewicht Fahrer + Rad (kg), für das Tempo: <input id="mass" type="number" min="40" max="200" style="width:7ch"></label><br>
+    <label class="muted">Körpergewicht ohne Rad (kg), für VO₂max: <input id="body" type="number" min="30" max="200" style="width:7ch"></label>
   </div>
 </section>
 
@@ -236,7 +245,7 @@ async function setupTrainer(server){
   await send([0x00]); await send([0x07]);
   $('bTrainer').className = 'on'; $('bTrainer').textContent = 'KICKR verbunden';
   // Widerstand wieder passend zum laufenden Training setzen
-  if (run && run.samples.length) sendErg(run.running ? targetWatts() : 50);
+  if (run && run.samples.length) applyLoad();
   else if (rr && rr.t){ if (rr.running) sendRoute(); else sendErg(50); }
 }
 $('bTrainer').onclick = async () => {
@@ -256,7 +265,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.17 · 31.12.2026, 13:30 Uhr';
+const VERSION = '0.19 · 31.12.2026, 20:00 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -292,9 +301,12 @@ async function token(params){
   if (t.refresh_token) store.set('refresh', t.refresh_token);
   store.set('expires', Date.now() + (t.expires_in || 7200) * 1000);
 }
+let refreshing = null;
 async function accessToken(){
-  if (Date.now() > Number(store.get('expires')) - 60000)
-    await token({ grant_type:'refresh_token', refresh_token: store.get('refresh') });
+  if (Date.now() > Number(store.get('expires')) - 60000){
+    refreshing = refreshing || token({ grant_type:'refresh_token', refresh_token: store.get('refresh') }).finally(() => refreshing = null);
+    await refreshing;
+  }
   return store.get('access');
 }
 async function post(path, fields){
@@ -342,7 +354,7 @@ const WEEKS = [
   { a:['Erholung 3 × 4 min',    () => intervals(3,4,.75,.80,3)],      b:45, long:90 }
 ];
 const TEXT = {
-  strength:'Ca. 30 min, 2 Runden: Glute Bridge, Ausfallschritt, Unterarmstütz, Seitstütz, Bird Dog, Y-T-W. Bei Schmerzen abbrechen.',
+  strength:'Ca. 40 min, 2 Runden mit 10-kg-Kettlebell: Goblet Squat, Kreuzheben, Swing, Glute Bridge, Ausfallschritt, Unterarmstütz, Seitstütz, Bird Dog, Rudern. Bei Schmerzen abbrechen.',
   yoga:'Ca. 20 min, 2 Runden: Katze-Kuh, herabschauender Hund, tiefer Ausfallschritt, halber Spagat, Figur 4, Kobra, liegende Drehung. Sanft dehnen, nichts erzwingen.'
 };
 function definition(e){
@@ -368,7 +380,7 @@ function newPlan(){
     list.push({ id:'w' + week + type, week, type, date:addDays(start, week*7 + offset), place:'drinnen', status:'open' })));
   return list;
 }
-let plan, showAll = false, showDone = false;
+let plan, showAll = false, undo = null;
 function loadPlan(){ try { plan = JSON.parse(store.get('plan')); } catch(e){ plan = null; } if (!Array.isArray(plan)){ plan = newPlan(); savePlan(); } }
 function savePlan(){ store.set('plan', JSON.stringify(plan)); }
 const ftp = () => Number($('ftp').value) || 140;
@@ -416,8 +428,11 @@ function render(){
     $('banner').append(c);
   }
   const wantsFeel = e => e.status === 'done' && !e.feel && ['a','b','long'].includes(e.type) && !definition(e).test && daysAhead(e.date) >= -7;
-  const rows = plan.filter(e => e.status !== 'open' ? showDone || wantsFeel(e) : showAll || (daysAhead(e.date) >= -7 && daysAhead(e.date) <= 13));
-  $('bDone').textContent = showDone ? 'Erledigte ausblenden' : 'Erledigte anzeigen';
+  const rows = plan.filter(e => e.status !== 'open' ? wantsFeel(e) : showAll || (daysAhead(e.date) >= -7 && daysAhead(e.date) <= 13));
+  if (undo){
+    const u = undo, c = el('div', definition(u).title + (u.status === 'skipped' ? ': ausgefallen. ' : ': erledigt, steht jetzt in der Historie. '), 'card');
+    c.append(button('Rückgängig', () => { u.status = 'open'; undo = null; savePlan(); }, 'alt')); $('banner').append(c);
+  }
   if (!rows.length) list.append(el('div','Keine Einheiten in diesem Zeitraum.','card'));
   rows.forEach(e => {
     const def = definition(e), d = daysAhead(e.date), ride = !!def.steps;
@@ -443,13 +458,17 @@ function render(){
         else row.append(el('span', ' Senden geht von 6 Tagen vorher bis zum Trainingstag. ', 'muted'));
       }
       if (!ride) row.append(button('▶ Anleitung', () => startExercises(e)));
-      row.append(button('Erledigt', () => { e.status = 'done'; e.doneAt = today(); savePlan(); }, 'alt'));
-      row.append(button('Fällt aus', async () => { await unsend(e); e.status = 'skipped'; savePlan(); }, 'alt'));
+      row.append(button('Erledigt', () => { e.status = 'done'; e.doneAt = today(); undo = e; savePlan(); }, 'alt'));
+      row.append(button('Fällt aus', async () => { await unsend(e); e.status = 'skipped'; undo = e; savePlan(); }, 'alt'));
       const move = el('input'); move.type = 'date'; move.value = e.date; move.title = 'Verschieben';
       move.onchange = async () => { if (!move.value) return; await unsend(e); e.date = move.value; savePlan(); render(); };
       row.append(el('span',' verschieben: ','muted'), move);
     } else {
-      row.append(button('wieder öffnen', () => { e.status = 'open'; savePlan(); }, 'alt'));
+      row.append(button('Auswertung', async () => {
+        const ride = (await allRides()).filter(r => r.eventId === e.id).sort((a,b) => b.start.localeCompare(a.start))[0];
+        if (!ride) return alert('Zu dieser Einheit ist keine Fahrt gespeichert.');
+        navTo('hist'); await showRide(ride.id);
+      }, 'alt'));
       if (ride && !def.test && e.status === 'done' && !e.feel && daysAhead(e.date) >= -7) c.append(feelRow(e));
     }
     c.append(row); list.append(c);
@@ -466,7 +485,7 @@ const targetWatts = () => Math.round(stepWatts(run.steps[run.i]) * run.factor);
 function tab(name){
   document.querySelectorAll('[data-tab]').forEach(b => b.className = b.dataset.tab === name ? '' : 'alt');
   ['home','plan','train','hist','setup','ex','route'].forEach(t => $('tab-' + t).hidden = t !== name);
-  document.querySelector('[data-tab=train]').hidden = !run;
+  document.querySelector('[data-tab=train]').hidden = !run && !(name === 'train');
   document.querySelector('[data-tab=ex]').hidden = !ex;
   if (name === 'home') renderHome();
   if (name === 'route'){ if (rr && rmap) setTimeout(() => rmap.invalidateSize(), 50); else renderRoutes().catch(e => log(e.message)); }
@@ -477,8 +496,9 @@ function select(e){
   if (run && run.samples.length){ alert('Es läuft noch ein Training. Bitte zuerst beenden.'); tab('train'); return; }
   const def = definition(e);
   run = { e, title:def.title, test:def.test, steps:def.steps, i:0, t:0, factor:1, running:false, samples:[], last:0 };
+  trainView(false);
   $('wName').textContent = def.title;
-  ['bGo','bSkip','bLess','bMoreInt','bEnd'].forEach(id => $(id).disabled = false);
+  enableRun(true);
   $('bGo').textContent = 'Start'; tab('train'); draw();
 }
 function draw(){
@@ -488,7 +508,10 @@ function draw(){
   $('stepLeft').textContent = mmss(st[1] - run.t); $('totalLeft').textContent = run.test ? '–' : mmss(total - passed);
   const n = run.steps[run.i+1];
   $('next').textContent = n ? 'Danach: ' + n[0] + ', ' + Math.round(stepWatts(n) * run.factor) + ' W, ' + mmss(n[1]) : 'Letzter Abschnitt';
-  $('intensity').textContent = Math.round(run.factor * 100) + ' %';
+  $('intensity').textContent = Math.round(run.factor * 100) + ' %' + (run.factor !== 1 ? ' ↺' : '');
+  $('bSkip').textContent = n ? 'Abschnitt überspringen' : 'Überspringen und Training beenden';
+  $('bErg').textContent = run.ergOff ? 'ERG aus' : 'ERG an'; $('bErg').className = run.ergOff ? 'on' : 'alt'; $('bErg').disabled = !!run.test;
+  showCadence(); showClock();
   const max = Math.max(...run.steps.map(stepWatts)); let x = 0, svg = '';
   run.steps.forEach((s, i) => { const w = s[1] / total * 1000, h = stepWatts(s) / max * 95;
     svg += '<rect x="' + x + '" y="' + (100-h) + '" width="' + Math.max(1, w-1) + '" height="' + h + '" fill="' + (i === run.i ? '#1f7a6d' : '#a9ccc2') + '"/>'; x += w; });
@@ -496,27 +519,79 @@ function draw(){
   $('graph').innerHTML = svg;
 }
 async function lockScreen(){ try { wake = await navigator.wakeLock.request('screen'); } catch(e){} }
+// ERG aus: flache Steigungssimulation, der Widerstand hängt dann von Gang und Tempo ab
+function sendFlat(){
+  const v = new DataView(new ArrayBuffer(7)); v.setUint8(0, 0x11); v.setUint8(5, 40); v.setUint8(6, 51);
+  return send(new Uint8Array(v.buffer));
+}
+function applyLoad(){
+  if (run.ergOff) return sendFlat();
+  return sendErg(run.running ? targetWatts() : 50);
+}
+function enableRun(on){ ['bGo','bSkip','bLess','intensity','bMoreInt','bErg','bEnd'].forEach(id => $(id).disabled = !on); }
+function trainView(finished){ $('tab-train').classList.toggle('finished', finished); if (!finished) $('summary').textContent = ''; }
+const autoPause = () => store.get('autopause') !== 'off';
+// Tritt man? Ohne Trittfrequenzwert zählt die Leistung; ohne Trainer unbekannt (null)
+function pedalling(){
+  if (live.cadence !== null) return live.cadence > 0;
+  return live.power !== null ? live.power > 0 : null;
+}
+// Zielbereich der Trittfrequenz je Abschnitt
+function cadenceRange(name){
+  let m = name.match(/(\d+)-(\d+) U/); if (m) return [+m[1], +m[2]];
+  m = name.match(/(\d+) U/); if (m) return [+m[1] - 5, +m[1] + 5];
+  if (/^Intervall/.test(name)) return [85, 95];
+  if (/^(Einrollen|Grundlage|Locker)/.test(name)) return [80, 95];
+  return null;
+}
+function showCadence(){
+  const r = run && cadenceRange(run.steps[run.i][0]), c = live.cadence;
+  const state = r && c ? (c < r[0] ? 'low' : c > r[1] ? 'high' : '') : '';
+  $('cadBox').className = 'box' + (state ? ' ' + state : '');
+  $('cadLabel').textContent = 'Trittfrequenz' + (r ? ' ' + r[0] + '–' + r[1] : '') + (state === 'low' ? ' ▲ schneller' : state === 'high' ? ' ▼ langsamer' : '');
+}
+function showClock(){
+  const b = document.querySelector('[data-tab=train]');
+  if (!run) b.textContent = '✓ Training beendet';
+  else if (!run.samples.length) b.textContent = run.running ? '▶ Training läuft 0:00' : '▶ Training bereit';
+  else b.textContent = (run.running ? '▶ Training läuft ' : '⏸ Pause ') + mmss(run.samples.length);
+}
 function tick(){
-  if (!run || !run.running) return;
-  const now = Date.now();
+  if (!run) return;
+  const now = Date.now(), moving = pedalling();
+  if (!run.running){
+    // nach automatischer Pause geht es beim Antreten von selbst weiter
+    if (run.auto && (live.cadence > 10 || (live.cadence === null && live.power > 20))) toggle();
+    else showCadence();
+    return;
+  }
+  if (moving){ run.moved = true; run.idle = null; }
+  else if (moving === false && run.moved && autoPause() && !run.test){
+    run.idle = run.idle || now;
+    if (now - run.idle >= 3000){ pause(true); return; }
+  } else run.idle = null;
   while (now - run.last >= 1000){
     run.last += 1000; run.t++;
     run.samples.push([live.power, live.hr, live.cadence, targetWatts()]);
     if (run.t >= run.steps[run.i][1]){
       if (run.i === run.steps.length - 1){ finish(); return; }
-      run.i++; run.t = 0; sendErg(targetWatts());
+      run.i++; run.t = 0; applyLoad();
     }
   }
   draw();
 }
+function pause(auto){
+  run.running = false; run.auto = auto; run.idle = null;
+  $('bGo').textContent = auto ? 'Pausiert – einfach weitertreten' : 'Weiter';
+  applyLoad(); keepLive(); draw();
+}
 async function toggle(){
   if (!run.running){
     if (!control && !confirm('Der KICKR ist nicht verbunden. Trotzdem nur mit Zeitanzeige starten?')){ tab('setup'); return; }
-    run.running = true; run.last = Date.now(); $('bGo').textContent = 'Pause';
-    lockScreen(); await send([0x00]); await send([0x07]); sendErg(targetWatts());
+    run.running = true; run.auto = false; run.moved = false; run.idle = null; run.last = Date.now(); $('bGo').textContent = 'Pause';
     timer = timer || setInterval(tick, 250);
-  } else { run.running = false; $('bGo').textContent = 'Weiter'; sendErg(50); keepLive(); }
-  draw();
+    lockScreen(); draw(); await send([0x00]); await send([0x07]); if (run) applyLoad();
+  } else pause(false);
 }
 const avg = a => { const v = a.filter(x => x !== null); return v.length ? Math.round(v.reduce((s,x) => s + x, 0) / v.length) : null; };
 function bestMinute(p){ let best = 0; for (let i = 0; i + 60 <= p.length; i++) best = Math.max(best, avg(p.slice(i, i+60)) || 0); return best; }
@@ -524,24 +599,39 @@ function finish(){
   if (!run) return;
   const r = run; run = null; send([0x08, 0x01]);
   if (wake) { wake.release(); wake = null; }
+  let ride = null, saved = Promise.resolve();
   if (r.samples.length > 60){
-    const ride = appRide(r.samples, new Date((r.end || Date.now()) - r.samples.length * 1000).toISOString(), r.title, r.e.id);
-    putRide(ride).then(() => { dropLive(); return renderHistory(); }).catch(e => { log('Fahrt nicht gespeichert: ' + e.message); alert('Die Fahrt konnte nicht gespeichert werden.'); });
+    ride = appRide(r.samples, new Date((r.end || Date.now()) - r.samples.length * 1000).toISOString(), r.title, r.e.id);
+    saved = putRide(ride).then(() => { dropLive(); return renderHistory(); }).catch(e => { log('Fahrt nicht gespeichert: ' + e.message); alert('Die Fahrt konnte nicht gespeichert werden.'); });
     const p = avg(r.samples.map(s => s[0])), h = avg(r.samples.map(s => s[1]));
-    if (!r.e.repeat) r.e.status = 'done';
+    if (!r.e.repeat){ r.e.status = 'done'; r.e.doneAt = today(); }
     r.e.result = Math.round(r.samples.length/60) + ' min' + (p !== null ? ', Ø ' + p + ' W' : '') + (h !== null ? ', Ø Puls ' + h : '');
     savePlan();
-    if (r.test){
-      const value = Math.round(bestMinute(r.samples.map(s => s[0])) * 0.75);
-      if (value >= 50 && confirm('Geschätzter FTP: ' + value + ' W (bisher ' + ftp() + ' W). Übernehmen?')) setFtp(value);
-    }
   }
   else dropLive();
-  ['bGo','bSkip','bLess','bMoreInt','bEnd'].forEach(id => $(id).disabled = true);
-  $('wName').textContent = 'Training beendet'; $('stepHint').textContent = ''; $('stepName').textContent = r.e.result || 'Weniger als 1 Minute, nicht gespeichert.';
-  ['target','stepLeft','totalLeft'].forEach(id => $(id).textContent = '–'); $('next').textContent = '';
-  if (!r.test && !r.e.repeat && r.samples.length > 60) $('next').append(feelRow(r.e));
+  enableRun(false); trainView(true); showClock();
+  $('wName').textContent = 'Training beendet'; $('stepHint').textContent = ''; $('stepName').textContent = ride ? r.title : 'Weniger als 1 Minute, nicht gespeichert.';
+  const box = $('summary'); box.textContent = '';
+  if (ride) box.append(evaluation(r, ride, saved));
   render();
+  if (ride && r.test){
+    const value = Math.round(bestMinute(r.samples.map(s => s[0])) * 0.75);
+    if (value >= 50 && confirm('Geschätzter FTP: ' + value + ' W (bisher ' + ftp() + ' W). Übernehmen?')) setFtp(value);
+  }
+}
+// Kurze Auswertung direkt nach dem Training
+function evaluation(r, ride, saved){
+  const s = ride.summary, card = el('div', null, 'card'), grid = el('div', null, 'grid small');
+  [['Dauer', hms(s.dur)], ['Ø Leistung (W)', s.pAvg], ['Normalisiert (W)', s.np], ['Ø Puls', s.hAvg], ['Max. Puls', s.hMax], ['Ø Trittfrequenz', s.cAvg], ['Belastung', s.load]]
+    .filter(([, v]) => v !== null).forEach(([k, v]) => { const b = el('div', k, 'box'); b.append(el('div', typeof v === 'number' ? de(v) : v, 'mid')); grid.append(b); });
+  const planned = r.steps.reduce((a,x) => a + x[1], 0), own = r.samples.filter(x => x[0] !== null && x[3] > 0);
+  const hit = own.filter(x => Math.abs(x[0] - x[3]) <= Math.max(10, x[3] * .1)).length;
+  card.append(el('b', 'Kurze Auswertung'), el('div', r.samples.length >= planned * .9 ? 'Einheit vollständig gefahren. Stark!' : 'Du hast ' + Math.round(r.samples.length / planned * 100) + ' % der geplanten Zeit gefahren.'));
+  if (own.length) card.append(el('div', 'Im Zielbereich (±10 %): ' + Math.round(hit / own.length * 100) + ' % der Zeit'));
+  card.append(grid);
+  if (!r.test && !r.e.repeat) card.append(feelRow(r.e));
+  card.append(button2('Ganze Statistik ansehen', async () => { await saved; navTo('hist'); await showRide(ride.id); window.scrollTo(0, 0); }, 'big'));
+  return card;
 }
 async function setFtp(value){
   if (!(value >= 50 && value <= 500)){ $('ftp').value = store.get('ftp') || 140; return; }
@@ -551,9 +641,19 @@ async function setFtp(value){
 }
 
 $('bGo').onclick = toggle;
-$('bSkip').onclick = () => { if (run.i < run.steps.length - 1){ run.i++; run.t = 0; if (run.running) sendErg(targetWatts()); draw(); } };
-$('bLess').onclick = () => { run.factor = Math.max(.7, +(run.factor - .05).toFixed(2)); if (run.running) sendErg(targetWatts()); draw(); };
-$('bMoreInt').onclick = () => { run.factor = Math.min(1.3, +(run.factor + .05).toFixed(2)); if (run.running) sendErg(targetWatts()); draw(); };
+$('bSkip').onclick = () => {
+  if (!run) return;
+  if (run.i < run.steps.length - 1){ run.i++; run.t = 0; if (run.running) applyLoad(); draw(); }
+  else if (confirm('Letzten Abschnitt überspringen und Training beenden?')) finish();
+};
+function setFactor(f){ run.factor = Math.min(1.3, Math.max(.7, +f.toFixed(2))); if (run.running) applyLoad(); draw(); }
+$('bLess').onclick = () => setFactor(run.factor - .05);
+$('bMoreInt').onclick = () => setFactor(run.factor + .05);
+$('intensity').onclick = () => setFactor(1);
+$('bErg').onclick = () => { run.ergOff = !run.ergOff; applyLoad(); draw(); };
+function showAuto(){ $('bAuto').textContent = autoPause() ? 'Auto-Pause an' : 'Auto-Pause aus'; $('bAuto').className = autoPause() ? 'on' : 'alt'; }
+$('bAuto').onclick = () => { store.set('autopause', autoPause() ? 'off' : 'on'); if (run) run.auto = run.auto && autoPause(); showAuto(); };
+showAuto();
 $('bEnd').onclick = () => { if (confirm('Training wirklich beenden?')) finish(); };
 // Antippen eines Reiters zeigt immer dessen Startansicht
 function navTo(name){
@@ -569,12 +669,11 @@ document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => navTo(b.d
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && ((run && run.running) || (rr && rr.running))) lockScreen(); });
 window.addEventListener('beforeunload', e => { if ((run && run.samples.length) || (rr && rr.t)) e.preventDefault(); });
 $('bMore').onclick = () => { showAll = !showAll; render(); };
-$('bDone').onclick = () => { showDone = !showDone; render(); };
 
 // Sicherung ohne Anmeldedaten
 $('bExport').onclick = async () => {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (['plan','ftp','goal','adjust','mass'].includes(k)) data[k] = localStorage.getItem(k); }
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (['plan','ftp','goal','adjust','mass','body','autopause','skip'].includes(k)) data[k] = localStorage.getItem(k); }
   data.rides = await allRides();
   data.routes = await allRoutes();
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' }));
@@ -583,7 +682,7 @@ $('bExport').onclick = async () => {
 $('bImport').onchange = async ev => {
   try {
     const data = JSON.parse(await ev.target.files[0].text());
-    Object.entries(data).forEach(([k,v]) => { if (['plan','ftp','goal','adjust','mass'].includes(k) || k.startsWith('ride:')) store.set(k, v); });
+    Object.entries(data).forEach(([k,v]) => { if (['plan','ftp','goal','adjust','mass','body','autopause','skip'].includes(k) || k.startsWith('ride:')) store.set(k, v); });
     for (const r of data.rides || []) await putRide(r);
     for (const r of data.routes || []) await putRoute(r);
     location.reload();
@@ -595,8 +694,8 @@ $('bImport').onchange = async ev => {
 let pending = null, savedRoute = null;
 function keepLive(){
   if (run && run.samples.length){
-    const { e, title, test, steps, i, t, factor, samples } = run;
-    store.set('live', JSON.stringify({ type:'run', at:Date.now(), state:{ e, title, test, steps, i, t, factor, samples } }));
+    const { e, title, test, steps, i, t, factor, samples, ergOff } = run;
+    store.set('live', JSON.stringify({ type:'run', at:Date.now(), state:{ e, title, test, steps, i, t, factor, samples, ergOff } }));
   } else if (rr && rr.t){
     const { route, m, v, t, mode, watts, data, w, i, stepT, finished } = rr;
     if (savedRoute !== route){ store.set('liveRoute', JSON.stringify(route)); savedRoute = route; } // Strecke nur einmal schreiben
@@ -625,7 +724,7 @@ function restoreRun(p){
   const st = p.state, e = st.e.repeat ? st.e : plan.find(x => x.id === st.e.id) || st.e;
   run = { ...st, e, running:false, last:0 };
   $('wName').textContent = run.title;
-  ['bGo','bSkip','bLess','bMoreInt','bEnd'].forEach(id => $(id).disabled = false);
+  trainView(false); enableRun(true);
   $('bGo').textContent = 'Weiter'; tab('train'); draw();
 }
 function resumeLive(){
@@ -754,12 +853,13 @@ function parseFit(buf){
 async function get(path){ return request(path, { headers:{ Authorization:'Bearer ' + await accessToken() } }); }
 const num = x => x === null || x === undefined || x === '' ? null : Math.round(Number(x));
 // Ein Durchlauf: höchstens 20 Anfragen (Sandbox erlaubt 25 in 5 Minuten)
-async function syncWahoo(){
+async function syncWahoo(quick){
   const known = new Map((await allRides()).map(r => [r.id, r]));
   let skip; try { skip = new Set(JSON.parse(store.get('skip')) || []); } catch(e){ skip = new Set(); }
   let requests = 0, added = 0, noFile = 0, locked = 0, total = 0, stop = '';
   let cursor = Number(store.get('syncPage')) || 1, page = 1, finished = false;
-  while (requests < 20 && !stop){
+  const max = quick ? 8 : 20; // beim Start nur die neuesten Einträge prüfen
+  while (requests < max && !stop){
     let res;
     try { requests++; res = await get('/v1/workouts?page=' + page + '&per_page=30'); }
     catch(e){ stop = e.message; break; }
@@ -770,7 +870,7 @@ async function syncWahoo(){
       if ((old && old.data) || skip.has(w.id) || new Date(w.starts) > new Date()) continue;
       let sum = w.workout_summary || (old && old.wahoo);
       if (!sum){
-        if (requests >= 20){ complete = false; break; }
+        if (requests >= max){ complete = false; break; }
         try { requests++; sum = await get('/v1/workouts/' + w.id + '/workout_summary'); }
         catch(e){
           // gesperrte (z. B. aus Fremd-Apps) und nie gefahrene Einträge überspringen
@@ -792,13 +892,14 @@ async function syncWahoo(){
       }
       await putRide(ride); known.set(id, ride); if (!old) added++;
     }
-    if (!complete) break;
+    if (!complete || quick) break;
     const last = !res.workouts.length || page * res.workouts.length >= res.total;
     if (page >= cursor) cursor = page + 1;
     if (last){ finished = true; break; }
     page = page === 1 ? Math.max(2, cursor - 1) : page + 1;
   }
-  store.set('skip', JSON.stringify([...skip])); store.set('syncPage', cursor);
+  store.set('skip', JSON.stringify([...skip])); if (!quick) store.set('syncPage', cursor);
+  if (quick){ if (stop) log('Automatischer Abgleich: ' + stop); $('histMsg').textContent = added ? added + ' neue Fahrt(en) von Wahoo geladen.' : ''; return added; }
   const text = 'Neu geladen: ' + added + ' Fahrten.' + (locked ? ' ' + locked + ' von Wahoo gesperrte übersprungen.' : '') +
     (noFile ? ' Bei ' + noFile + ' fehlen die Messdaten.' : '') +
     (stop ? ' Abgebrochen: ' + (/429/.test(stop) ? 'Limit erreicht, später noch einmal.' : stop) :
@@ -928,9 +1029,9 @@ function elevationProfile(d){
   const area = card.querySelector('.area'), cursor = card.querySelector('.cursor'), tip = card.querySelector('.tip');
   let dot = null;
   const near = m => { let a = 0, b = idx.length - 1; while (a < b){ const c = (a + b) >> 1; if (d.dist[idx[c]] < m) a = c + 1; else b = c; } return a; };
-  const show = ev => {
-    const rect = area.getBoundingClientRect(), share = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
-    const m = share * total * 1000, i = idx[near(m)], a = idx[near(d.dist[i] - 50)], b = idx[near(d.dist[i] + 50)];
+  const showIndex = card.showIndex = i => {
+    if (d.dist[i] === null || d.alt[i] === null) return;
+    const share = Math.max(0, Math.min(1, d.dist[i] / (total * 1000))), a = idx[near(d.dist[i] - 50)], b = idx[near(d.dist[i] + 50)];
     const run = d.dist[b] - d.dist[a], grade = run > 20 ? (d.alt[b] - d.alt[a]) / run * 100 : 0, t = d.s[i];
     cursor.hidden = tip.hidden = false; cursor.style.left = share * 100 + '%';
     tip.style.left = share < .6 ? share * 100 + '%' : ''; tip.style.right = share < .6 ? '' : (1 - share) * 100 + '%';
@@ -942,12 +1043,38 @@ function elevationProfile(d){
       else dot.setLatLng([d.lat[i], d.lon[i]]);
     }
   };
-  area.onpointerdown = show; area.onpointermove = show;
+  area.onpointerdown = area.onpointermove = ev => {
+    const rect = area.getBoundingClientRect(), share = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width));
+    const i = idx[near(share * total * 1000)];
+    showIndex(i); if (card.onpick) card.onpick(i);
+  };
   return card;
 }
 
+// Ein Zeiger für alle Diagramme: antippen oder entlangfahren bewegt den Strich überall mit
+function linkCharts(box, d, series, prof){
+  const xmax = d.s[d.s.length-1] || 1, cards = [...box.querySelectorAll('.tchart')];
+  const clock = t => Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + ':' + pad(Math.floor(t % 60));
+  const move = i => cards.forEach(c => {
+    const share = d.s[i] / xmax, v = series[c.dataset.key][i], cursor = c.querySelector('.cursor'), tip = c.querySelector('.tip');
+    cursor.hidden = tip.hidden = false; cursor.style.left = share * 100 + '%';
+    tip.style.left = share < .75 ? share * 100 + '%' : ''; tip.style.right = share < .75 ? '' : (1 - share) * 100 + '%';
+    tip.textContent = clock(d.s[i]) + ' · ' + (v === null || v === undefined ? '–' : Math.round(v).toLocaleString('de-DE'));
+  });
+  cards.forEach(c => {
+    const area = c.querySelector('.area');
+    area.onpointerdown = area.onpointermove = ev => {
+      const rect = area.getBoundingClientRect(), t = Math.max(0, Math.min(1, (ev.clientX - rect.left) / rect.width)) * xmax;
+      let a = 0, b = d.s.length - 1; while (a < b){ const m = (a + b) >> 1; if (d.s[m] < t) a = m + 1; else b = m; }
+      move(a); if (prof) prof.showIndex(a);
+    };
+  });
+  if (prof) prof.onpick = move;
+}
+
 // Liniendiagramm über die Zeit seit dem Start, mit beschrifteten Achsen
-function chart(title, x, y, color, unit, fromMin){
+function chart(title, x, y, color, unit, key){
+  const fromMin = key === 'h';
   if (!y.some(v => v !== null)) return '';
   const n = Math.min(600, y.length), size = y.length / n, pts = [];
   for (let i = 0; i < n; i++){
@@ -958,7 +1085,7 @@ function chart(title, x, y, color, unit, fromMin){
   const bottom = fromMin ? min : Math.min(0, min), top = Math.max(max, bottom + 1);
   const raw = (top - bottom) / 4, mag = 10 ** Math.floor(Math.log10(raw)), step = [1,2,5,10].find(f => f * mag >= raw) * mag;
   const lo = Math.floor(bottom / step) * step, hi = Math.ceil(top / step) * step;
-  const xmax = x[x.length-1] || 1, xstep = [60,120,300,600,900,1800,3600,7200,14400].find(v => xmax / v <= 7) || 28800;
+  const xmax = x[x.length-1] || 1, xstep = [60,120,300,600,900,1800,3600,7200,14400].find(v => xmax / v <= (window.innerWidth > 700 ? 16 : 6)) || 28800;
   const px = a => a / xmax * 1000, py = b => 100 - (b - lo) / (hi - lo) * 100;
   let grid = '', ylab = '', xlab = '';
   for (let k = 0; lo + k*step <= hi + step/2; k++){
@@ -971,10 +1098,10 @@ function chart(title, x, y, color, unit, fromMin){
     xlab += '<span style="left:' + px(t) / 10 + '%">' + Math.floor(t / 3600) + ':' + pad(Math.floor(t / 60) % 60) + '</span>';
   }
   const line = pts.map(([a,b]) => px(a).toFixed(1) + ',' + py(b).toFixed(1)).join(' ');
-  return '<div class="card">' + title + ' <span class="muted">(' + unit + ') · max. ' + Math.round(max).toLocaleString('de-DE') + '</span>' +
-    '<div class="plot"><div class="ylab">' + ylab + '</div><svg viewBox="0 0 1000 100" preserveAspectRatio="none">' +
+  return '<div class="card tchart" data-key="' + key + '">' + title + ' <span class="muted">(' + unit + ') · max. ' + Math.round(max).toLocaleString('de-DE') + '</span>' +
+    '<div class="plot"><div class="ylab">' + ylab + '</div><div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">' +
     '<g stroke="#e2d3b5" stroke-width="1" fill="none" vector-effect="non-scaling-stroke">' + grid.replace(/<path /g, '<path vector-effect="non-scaling-stroke" ') + '</g>' +
-    '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>' +
+    '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><div class="cursor" hidden></div><div class="tip" hidden></div></div>' +
     '<div class="xlab">' + xlab + '</div></div><div class="muted axis">Zeit seit Start (h:mm)</div></div>';
 }
 function speeds(d){
@@ -1004,7 +1131,8 @@ function rename(item, save){
 async function showRide(id){
   const r = await getRide(id), s = r.summary, box = $('rideDetail');
   $('histList').hidden = true; box.hidden = false; box.textContent = '';
-  box.append(el('h2', r.name), el('div', dateText(r.start), 'muted'), button2('✎ Umbenennen', () => rename(r, async () => { await putRide(r); await renderHistory(); showRide(r.id); }), 'alt'));
+  const head = el('h2', r.name); head.append(pencil(() => rename(r, async () => { await putRide(r); await renderHistory(); showRide(r.id); })));
+  box.append(head, el('div', dateText(r.start), 'muted'));
   const grid = el('div', null, 'grid');
   [['Dauer', hms(s.dur)], ['Strecke (km)', s.dist], ['Höhenmeter', s.climb], ['Ø Leistung (W)', s.pAvg], ['Normalisiert (W)', s.np], ['Ø Puls', s.hAvg], ['Max. Puls', s.hMax], ['Ø Trittfrequenz', s.cAvg], ['Belastung', s.load]]
     .filter(([, v]) => v !== null).forEach(([k, v]) => { const b = el('div', k, 'box'); b.append(el('div', typeof v === 'number' ? de(v) : v, 'mid')); grid.append(b); });
@@ -1012,16 +1140,21 @@ async function showRide(id){
   if (r.data){
     const d = r.data, g = el('div');
     const hasMap = d.lat.some(a => a !== null);
-    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Geschwindigkeit', d.s, speeds(d), '#1f7a6d', 'km/h') + chart('Leistung', d.s, d.p, '#2f6db0', 'W') + chart('Puls', d.s, d.h, '#c0392b', 'Schläge/min', true) + chart('Trittfrequenz', d.s, d.c, '#b7791f', 'U/min');
+    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Geschwindigkeit', d.s, speeds(d), '#1f7a6d', 'km/h', 'v') + chart('Leistung', d.s, d.p, '#2f6db0', 'W', 'p') + chart('Puls', d.s, d.h, '#c0392b', 'Schläge/min', 'h') + chart('Trittfrequenz', d.s, d.c, '#b7791f', 'U/min', 'c');
     box.append(g);
+    const series = { v:speeds(d), p:d.p, h:d.h, c:d.c };
     if (hasMap) drawMap(g.querySelector('#map'), d);
     const prof = elevationProfile(d);
     if (prof){ const m = g.querySelector('#map, .map'); if (m) (m.closest('.card') || m).after(prof); else g.prepend(prof); }
+    linkCharts(g, d, series, prof);
   } else box.append(el('div', 'Für diese Fahrt liegen nur Durchschnittswerte vor. Du kannst die FIT-Datei importieren.', 'card muted'));
   const e = r.eventId && plan.find(x => x.id === r.eventId);
   if (e) box.append(button2('▶ Erneut fahren', () => select({ ...e, repeat:true }), ''));
-  box.append(button2('Fahrt löschen', async () => { if (!confirm('Diese Fahrt endgültig löschen?')) return; await delRide(r.id); box.hidden = true; $('histList').hidden = false; await renderHistory(); }, 'stop'));
+  box.append(button2('Fahrt löschen', async () => { if (!confirm('Diese Fahrt endgültig löschen?')) return; await delRide(r.id);
+    if (r.id.startsWith('wahoo-')){ let skip = []; try { skip = JSON.parse(store.get('skip')) || []; } catch(e){} skip.push(Number(r.id.slice(6))); store.set('skip', JSON.stringify(skip)); }
+    box.hidden = true; $('histList').hidden = false; await renderHistory(); }, 'stop'));
 }
+function pencil(fn){ const b = button2('✎', fn, 'pen'); b.title = 'Umbenennen'; b.setAttribute('aria-label', 'Umbenennen'); return b; }
 function button2(label, fn, cls){ const b = el('button', label, cls); b.onclick = fn; return b; }
 
 
@@ -1069,6 +1202,30 @@ function fitness(rides){
   for (let k = first; k <= today(); k = addDays(k, 1), days++){ const l = perDay[k] || 0; ctl += (l - ctl) / 42; atl += (l - atl) / 7; series.push(ctl); }
   return { ctl:Math.round(ctl), atl:Math.round(atl), days, series };
 }
+// Beste Durchschnittsleistung über ein Zeitfenster, aus Fahrten im Sekundenraster (Pausen zählen als 0 W)
+function bestPower(rides, secs){
+  let best = 0;
+  for (const r of rides){
+    const d = r.data; if (!d || !d.p.some(x => x !== null)) continue;
+    const series = [];
+    for (let i = 0; i < d.s.length; i++){
+      const gap = i ? d.s[i] - d.s[i-1] : 1;
+      for (let k = 1; k < gap && k < 3600; k++) series.push(gap <= 10 ? d.p[i] || 0 : 0);
+      if (gap > 0) series.push(d.p[i] || 0);
+    }
+    let sum = 0;
+    for (let i = 0; i < series.length; i++){ sum += series[i]; if (i >= secs) sum -= series[i - secs]; if (i >= secs - 1) best = Math.max(best, sum / secs); }
+  }
+  return Math.round(best);
+}
+// Schätzungen aus den letzten 90 Tagen; ohne volle Belastung sind es Untergrenzen
+function estimates(rides){
+  const recent = rides.filter(r => -daysAhead(iso(new Date(r.start))) <= 90);
+  const ftpEst = Math.max(Math.round(bestPower(recent, 1200) * .95), bestPower(recent, 3600));
+  const p5 = bestPower(recent, 300);
+  const own = Number(store.get('body')), kg = own || Math.max(40, (Number(store.get('mass')) || 85) - 10);
+  return { ftp:ftpEst, p5, kg, own:!!own, vo2:p5 ? Math.round(10.8 * p5 / kg + 7) : null };
+}
 // Fitnesskurve wie ein Aktienkurs: letzte 90 Tage, Vergleich mit vor 14 Tagen
 function spark(f){
   const box = el('div', null, 'spark');
@@ -1109,7 +1266,13 @@ async function renderHome(){
     lines.push(['Fitness ' + f.ctl + ' · Ermüdung ' + f.atl + ' · Form ' + (form > 0 ? '+' : '') + form]);
     lines.push([f.days < 42 ? 'Die Werte sind noch nicht aussagekräftig: erst ' + f.days + ' Tage Daten, sinnvoll ab etwa 6 Wochen.' : form < -20 ? 'Du bist stark ermüdet, plane Erholung ein.' : form > 5 ? 'Du bist gut erholt.' : 'Belastung und Erholung sind im normalen Bereich.', 'muted']);
   } else lines.push(['Noch keine Fahrten gespeichert.', 'muted']);
-  withArt(card('Deine Fitness', ...lines), spark(f));
+  const est = estimates(rides);
+  if (est.vo2) lines.push(['VO₂max (geschätzt): etwa ' + est.vo2 + ' ml/kg/min oder mehr'],
+    ['Aus deinen besten 5 Minuten (' + est.p5 + ' W) bei ' + est.kg + ' kg' + (est.own ? '' : ' (Körpergewicht bitte in den Einstellungen eintragen)') + '.', 'muted']);
+  if (est.ftp) lines.push(['FTP laut Fahrten der letzten 90 Tage: mindestens ' + est.ftp + ' W']);
+  const fc = card('Deine Fitness', ...lines);
+  if (est.ftp >= ftp() + 3 && est.ftp <= 500) fc.append(button2('FTP ' + est.ftp + ' W übernehmen', async () => { await setFtp(est.ftp); renderHome(); }, 'alt'));
+  withArt(fc, spark(f));
 
   const g = goal(), longest = since(42).reduce((m, r) => Math.max(m, r.summary.dur / 3600), 0);
   const due = plan.filter(e => ['a','b','long'].includes(e.type) && daysAhead(e.date) < 0 && daysAhead(e.date) >= -28);
@@ -1181,6 +1344,10 @@ const FIG = {
   half:{ h:[138,48], b:['126,56 84,70 122,90 166,106','124,58 128,84 134,104'], f:['84,70 80,106 46,108'] },
   figure4:{ h:[26,100], b:['38,104 96,104','96,104 142,86 115,62','46,104 76,86 106,72'], f:['96,104 112,60 158,66'] },
   cobra:{ h:[54,46], b:['62,58 74,84 104,104 176,106','64,62 56,88 46,106'] },
+  squat:{ h:[108,40], b:['104,52 82,84 116,86 100,108','104,58 112,78 120,62'], k:[122,64] },
+  deadlift:{ h:[100,14], b:['100,26 98,64 100,86 96,108','100,30 102,50 104,68'], k:[104,78] },
+  swing:{ h:[100,14], b:['100,26 98,64 100,86 96,108','100,30 122,34 142,36'], k:[152,38] },
+  row:{ h:[142,42], b:['128,50 82,64 104,84 96,108','126,52 102,46 112,66'], f:['128,50 150,70 154,86','154,88 154,108'], k:[112,74] },
   twist:{ h:[100,14], b:['100,26 100,64','100,32 62,34 30,36','100,32 138,34 170,36','100,64 138,62 134,96'], f:['100,64 130,78 116,106'], top:true }
 };
 // Ausgangsstellung jeder Figur (gleiche Punktzahl je Linie wie oben)
@@ -1198,6 +1365,18 @@ const FROM = {
   cobra:{ h:[46,96], b:['60,102 80,105 104,106 176,108','62,102 76,88 56,108'] },
   twist:{ h:[100,14], b:['100,26 100,64','100,32 62,34 30,36','100,32 138,34 170,36','100,64 110,90 106,114'], f:['100,64 90,90 94,114'] }
 };
+Object.assign(FROM, {
+  squat:{ h:[100,14], b:['100,26 100,64 102,86 100,108','100,30 108,48 114,34'], k:[118,36] },
+  deadlift:{ h:[138,40], b:['126,50 80,70 102,90 96,108','122,52 118,74 116,90'], k:[116,100] },
+  swing:{ h:[138,40], b:['126,50 80,70 102,90 96,108','122,52 102,70 84,82'], k:[76,88] },
+  row:{ h:[142,42], b:['128,50 82,64 104,84 96,108','126,52 126,72 126,88'], f:['128,50 150,70 154,86','154,88 154,108'], k:[126,96] }
+});
+// Kettlebell: Kugel mit Griff, wandert mit der Hand
+function bell(from, to){
+  const at = p => p[0] + ' ' + p[1];
+  return '<g transform="translate(' + at(to).replace(' ', ',') + ')"><path d="M-5 -3Q-6 -12 0 -12T5 -3" fill="none" stroke="#1f7a6d" stroke-width="3"/><circle cy="2" r="8" fill="#1f7a6d"/>' +
+    '<animateTransform attributeName="transform" type="translate" values="' + [at(from), at(from), at(to), at(to), at(from)].join(';') + '" keyTimes="0;0.15;0.45;0.8;1" dur="4.5s" repeatCount="indefinite"/></g>';
+}
 FROM.cat = FIG.cow; FROM.cow = FIG.cat;
 // Ablauf: Ausgangsstellung -> Endstellung, kurz halten, zurück
 function animate(attr, from, to){
@@ -1208,7 +1387,7 @@ function figure(key){
   const line = (p, q, c) => '<polyline points="' + p + '" fill="none" stroke="' + c + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' + animate('points', q, p) + '</polyline>';
   return '<svg viewBox="0 0 200 120" class="figure">' + (f.top ? '' : '<line x1="5" y1="115" x2="195" y2="115" stroke="#c3b293" stroke-width="2"/>') +
     (f.f || []).map((p, i) => line(p, a.f[i], '#a89a80')).join('') + f.b.map((p, i) => line(p, a.b[i], '#3d382d')).join('') +
-    '<circle cx="' + f.h[0] + '" cy="' + f.h[1] + '" r="10" fill="#3d382d">' + animate('cx', a.h[0], f.h[0]) + animate('cy', a.h[1], f.h[1]) + '</circle></svg>';
+    '<circle cx="' + f.h[0] + '" cy="' + f.h[1] + '" r="10" fill="#3d382d">' + animate('cx', a.h[0], f.h[0]) + animate('cy', a.h[1], f.h[1]) + '</circle>' + (f.k ? bell(a.k, f.k) : '') + '</svg>';
 }
 // ---------- Muskelgrafik (vorn links, hinten rechts) ----------
 const MUSCLES = {
@@ -1231,12 +1410,15 @@ function body(main, help){
 const X = (name, fig, main, help, how, o) => ({ name, fig, main, help, how, ...o });
 const SESSIONS = {
   strength:[
+    X('Goblet Squat','squat',['Quadrizeps','Gesäß'],['Bauch','oberer Rücken'],'10-kg-Kettlebell mit beiden Händen vor der Brust halten. Gesäß nach hinten unten, Knie in Richtung der Zehen, Rücken lang. Aus den Fersen hochdrücken.',{reps:12}),
+    X('Kettlebell-Kreuzheben','deadlift',['Gesäß','Beinbeuger'],['unterer Rücken','oberer Rücken'],'Kettlebell zwischen den Füßen. Aus der Hüfte nach hinten beugen, Rücken gerade, dann Hüfte nach vorn strecken und aufrichten.',{reps:12}),
+    X('Kettlebell-Swing','swing',['Gesäß','Beinbeuger'],['unterer Rücken','Bauch','Schultern'],'Erst üben, wenn das Kreuzheben sicher sitzt. Kettlebell zwischen die Beine schwingen, dann die Hüfte kräftig strecken. Der Schwung kommt aus der Hüfte, nicht aus den Armen.',{reps:15}),
     X('Glute Bridge','bridge',['Gesäß'],['Beinbeuger','unterer Rücken'],'Rückenlage, Füße hüftbreit aufgestellt. Becken heben, bis Knie, Hüfte und Schultern eine Linie bilden. Oben kurz halten, langsam ablassen.',{reps:12}),
     X('Ausfallschritt','lunge',['Quadrizeps','Gesäß'],['Beinbeuger','Waden'],'Großer Schritt nach vorn, hinteres Knie Richtung Boden. Vorderes Knie bleibt über dem Fuß, Oberkörper aufrecht.',{reps:10, sides:true}),
     X('Unterarmstütz','plank',['Bauch'],['Schultern','Gesäß'],'Ellbogen unter den Schultern. Körper gerade wie ein Brett, Bauch und Gesäß anspannen, weiteratmen.',{sec:30}),
     X('Seitstütz','side',['seitliche Bauchmuskeln'],['Schultern','Gesäß'],'Ellbogen unter der Schulter, Hüfte anheben, Körper in einer Linie. Leichter geht es mit abgelegtem unteren Knie.',{sec:20, sides:true}),
     X('Bird Dog','birddog',['unterer Rücken','Gesäß'],['Bauch','Schultern'],'Vierfüßlerstand. Gegenüberliegenden Arm und Bein strecken, Becken ruhig halten, kurz halten, wechseln.',{reps:10, sides:true}),
-    X('Y-T-W in Bauchlage','ytw',['oberer Rücken'],['Schultern','unterer Rücken'],'Bauchlage, Stirn knapp über dem Boden. Arme nacheinander als Y, T und W anheben, Schulterblätter zusammenziehen.',{reps:8})
+    X('Einarmiges Rudern','row',['breiter Rückenmuskel','oberer Rücken'],['Schultern','Bauch'],'Eine Hand auf Stuhl oder Bank stützen, Rücken waagerecht. Kettlebell mit der anderen Hand zur Hüfte ziehen, Schulter nicht aufdrehen.',{reps:10, sides:true})
   ],
   yoga:[
     X('Katze','cat',['unterer Rücken','oberer Rücken'],['Bauch'],'Vierfüßlerstand. Beim Ausatmen den Rücken rund machen, Kinn zur Brust.',{sec:30}),
@@ -1335,8 +1517,7 @@ async function renderRoutes(){
   const routes = await allRoutes();
   const rides = (await allRides()).filter(r => r.data && r.data.lat.some(a => a !== null) && r.source !== 'app').sort((a,b) => b.start.localeCompare(a.start));
   const row = (title, info, load, edit, remove) => {
-    const c = el('div', null, 'card'); c.append(el('b', title), el('div', info, 'muted'), button2('Auswählen', () => chooseRoute(load()), ''));
-    c.append(button2('✎ Umbenennen', edit, 'alt'));
+    const c = el('div', null, 'card'); c.append(el('b', title), pencil(edit), el('div', info, 'muted'), button2('Auswählen', () => chooseRoute(load()), ''));
     if (remove) c.append(button2('Löschen', async () => { if (confirm('Route löschen?')){ await remove(); renderRoutes(); } }, 'alt'));
     list.append(c);
   };
@@ -1449,7 +1630,7 @@ async function toggleRoute(){
 }
 function finishRoute(){
   if (!rr) return;
-  const r = rr; rr = null; clearInterval(r.timer); remove3d(); send([0x08, 0x01]); if (wake){ wake.release(); wake = null; }
+  const r = rr; rr = null; clearInterval(r.timer); remove3d(); removeWorld(); send([0x08, 0x01]); if (wake){ wake.release(); wake = null; }
   if (r.data.s.length > 60){
     const start = new Date((r.end || Date.now()) - r.t * 1000).toISOString();
     const e = r.finished && plan.find(x => x.id === r.finished.id);
@@ -1463,13 +1644,14 @@ function finishRoute(){
 function initRoutes(){
   $('routeFile').onchange = async ev => { try { await importRoute([...ev.target.files]); } catch(e){ $('routeMsg').textContent = e.message; } ev.target.value = ''; };
   $('rGo').onclick = toggleRoute;
-  ['2d','sat','map'].forEach(v => $('view-' + v).onclick = () => setView(v));
+  ['2d','sat','map','world'].forEach(v => $('view-' + v).onclick = () => setView(v));
   $('rEnd').onclick = () => { if (!rr.t || confirm('Fahrt beenden?')) finishRoute(); };
   $('rSim').onclick = () => setMode('sim'); $('rErg').onclick = () => setMode('erg');
   const change = d => { if (rr.w){ return; } rr.watts = Math.max(50, Math.min(400, rr.watts + d)); drawRoute(); if (rr.running) sendRoute(); };
   $('rLess').onclick = () => change(-10); $('rMore').onclick = () => change(10);
   $('routeWorkout').onchange = () => { const e = plan.find(x => x.id === $('routeWorkout').value);
     rr.w = e ? { id:e.id, steps:definition(e).steps } : null; rr.finished = null; rr.i = 0; rr.stepT = 0; if (e) setMode('erg'); else drawRoute(); };
+  $('body').value = store.get('body') || ''; $('body').onchange = () => { store.set('body', $('body').value); };
   $('mass').value = store.get('mass') || 85; $('mass').onchange = () => store.set('mass', $('mass').value);
   $('difficulty').value = store.get('difficulty') || '1'; $('difficulty').onchange = () => store.set('difficulty', $('difficulty').value);
 }
@@ -1633,11 +1815,17 @@ function camera(smooth){
 }
 async function setView(view){
   store.set('view', view);
-  ['2d','sat','map'].forEach(v => $('view-' + v).className = v === view ? 'on' : 'alt');
-  remove3d();
+  ['2d','sat','map','world'].forEach(v => $('view-' + v).className = v === view ? 'on' : 'alt');
+  remove3d(); removeWorld();
   const flat = view === '2d';
-  $('map3d').hidden = flat; $('routeMap').hidden = !flat || !window.L;
+  $('world').hidden = view !== 'world';
+  $('map3d').hidden = flat || view === 'world'; $('routeMap').hidden = !flat || !window.L;
   if (flat){ if (rmap) setTimeout(() => { rmap.invalidateSize(); if (rr) { const p = at(rr.route, rr.m); rmap.panTo([p[0], p[1]], { animate:false }); } }, 50); return; }
+  if (view === 'world'){
+    try { await showWorld(); }
+    catch(e){ log('Spielwelt: ' + e.message); alert('Die Spielwelt geht gerade nicht: ' + e.message); setView('2d'); }
+    return;
+  }
   try {
     await loadGl(); if (!rr || map3d) return;
     const route = rr.route;
@@ -1661,6 +1849,194 @@ async function setView(view){
   } catch(e){ log('3D: ' + e.message); alert('Die 3D-Ansicht geht gerade nicht: ' + e.message); setView('2d'); }
 }
 
+// ---------- Spielwelt (schlichte 3D-Landschaft rund um die echte Strecke) ----------
+const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js';
+let threeLib = null, world = null, worldRun = 0;
+function removeWorld(){
+  worldRun++;
+  if (!world) return;
+  cancelAnimationFrame(world.frame); world.scene.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+  world.renderer.dispose(); world.renderer.forceContextLoss(); world.renderer.domElement.remove(); world = null;
+}
+// feste "Zufallszahl" je Ort, damit Bäume und Häuser immer gleich stehen
+const rnd = (x, z, k) => { const v = Math.sin(x * 127.1 + z * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); };
+function noise(x, z){
+  const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, s = t => t * t * (3 - 2 * t);
+  const a = rnd(ix, iz, 1), b = rnd(ix+1, iz, 1), c = rnd(ix, iz+1, 1), d = rnd(ix+1, iz+1, 1);
+  return a + (b - a) * s(fx) + (c - a) * s(fz) + (a - b - c + d) * s(fx) * s(fz);
+}
+async function showWorld(){
+  const run = ++worldRun;
+  if (!threeLib){
+    try { threeLib = await import(THREE_URL); } catch(e){ throw new Error('3D-Bibliothek nicht geladen (Internet?)'); }
+  }
+  if (!rr || run !== worldRun) return;
+  const T = threeLib, route = rr.route, box = $('world');
+  const lat0 = route.pts[0][0], lon0 = route.pts[0][1], kx = 111320 * Math.cos(lat0 * Math.PI / 180);
+  const xz = p => [(p[1] - lon0) * kx, -(p[0] - lat0) * 110540];
+  // Strecke alle 8 m abtasten, GPS-Höhen glätten
+  const STEP = 8, count = Math.max(2, Math.ceil(route.length / STEP) + 1), raw = [];
+  for (let i = 0; i < count; i++){ const p = at(route, Math.min(route.length, i * STEP)), [x, z] = xz(p); raw.push({ x, z, h:p[2] }); }
+  const path = raw.map((p, i) => { let h = 0, n = 0; for (let j = Math.max(0, i-6); j <= Math.min(count-1, i+6); j++){ h += raw[j].h; n++; } return { x:p.x, z:p.z, y:h / n }; });
+  const lowest = path.reduce((a, p) => Math.min(a, p.y), Infinity);
+  // Rundkurs (Start nahe Ziel): innen liegt ein See, wenn die Straße dort tief verläuft
+  const loop = route.length > 3000 && Math.hypot(path[0].x - path[count-1].x, path[0].z - path[count-1].z) < 2000;
+  const poly = loop ? path.filter((_, i) => i % Math.max(1, Math.floor(count / 400)) === 0) : [];
+  const inside = (x, z) => { let c = false; for (let i = 0, j = poly.length-1; i < poly.length; j = i++){ const a = poly[i], b = poly[j]; if ((a.z > z) !== (b.z > z) && x < (b.x - a.x) * (z - a.z) / (b.z - a.z) + a.x) c = !c; } return c; };
+  const water = lowest - 4;
+  const sample = m => { const f = Math.max(0, Math.min(count - 1.001, m / STEP)), i = Math.floor(f), a = path[i], b = path[i+1], t = f - i;
+    return { x:a.x + (b.x - a.x) * t, y:a.y + (b.y - a.y) * t, z:a.z + (b.z - a.z) * t }; };
+
+  const renderer = new T.WebGLRenderer({ antialias:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  box.textContent = ''; box.append(renderer.domElement);
+  const scene = new T.Scene(), cam = new T.PerspectiveCamera(62, 2, 1, 2500);
+  scene.background = new T.Color('#bfe0f5'); scene.fog = new T.Fog('#d8e8ee', 220, 640);
+  scene.add(new T.HemisphereLight('#fff6e0', '#6b7a4f', 1.9));
+  const sun = new T.DirectionalLight('#fff0cc', 1.6); sun.position.set(120, 200, 60); scene.add(sun);
+  const mat = c => new T.MeshLambertMaterial({ color:c, flatShading:true });
+  const mesh = (geo, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(geo, m); o.position.set(x, y, z); return o; };
+
+  // Gelände, Straße, Bäume und Häuser: werden um den Fahrer herum neu gebaut
+  let ground = new T.Group(); scene.add(ground);
+  const SIZE = 1400, N = 100, CELL = SIZE / N;
+  function build(m){
+    ground.traverse(o => { if (o.geometry) o.geometry.dispose(); }); scene.remove(ground); ground = new T.Group(); scene.add(ground);
+    const me = sample(m), cx = Math.round(me.x / CELL) * CELL, cz = Math.round(me.z / CELL) * CELL;
+    // Streckenpunkte in der Nähe, in Kacheln sortiert
+    const tiles = new Map(), near = [];
+    path.forEach((p, i) => { if (Math.abs(p.x - cx) > SIZE/2 + 130 || Math.abs(p.z - cz) > SIZE/2 + 130) return; near.push(i);
+      const k = Math.floor(p.x / 60) + ',' + Math.floor(p.z / 60); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(p); });
+    function land(x, z){
+      let d = Infinity, road = me.y, lowRoad = Infinity;
+      const tx = Math.floor(x / 60), tz = Math.floor(z / 60);
+      for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) (tiles.get((tx+a) + ',' + (tz+b)) || []).forEach(p => {
+        const q = Math.hypot(p.x - x, p.z - z); if (q < d){ d = q; road = p.y; } if (q < 24) lowRoad = Math.min(lowRoad, p.y); });
+      if (d === Infinity){ let best = Infinity; for (let n = 0; n < near.length; n += 12){ const p = path[near[n]], q = (p.x-x)**2 + (p.z-z)**2; if (q < best){ best = q; road = p.y; } } d = Math.max(120, Math.sqrt(best)); }
+      if (d < 24) return { d, y:lowRoad - .7, lake:false };
+      const far = Math.min(1, (d - 24) / 200);
+      const lake = loop && road < lowest + 60 && d > 34 && inside(x, z);
+      if (lake) return { d, y:water - 3, lake };
+      return { d, y:road - .7 + far * (noise(x / 170, z / 170) * 75 + noise(x / 55, z / 55) * 14 - 16), lake };
+    }
+    // Gelände
+    const pos = [], col = [], c = new T.Color(), grid = [];
+    for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++){ const x = cx - SIZE/2 + i*CELL, z = cz - SIZE/2 + j*CELL; grid.push({ x, z, ...land(x, z) }); }
+    const tri = (a, b, d) => {
+      const y = (a.y + b.y + d.y) / 3, shade = rnd(Math.round(a.x + b.x + d.x), Math.round(a.z + b.z + d.z), 2) * .07;
+      c.set(y < water + 1 ? '#d9c79c' : y - me.y > 34 ? '#a99f86' : y - me.y > 16 ? '#7f9a55' : '#9dbb63').offsetHSL(0, 0, shade - .03);
+      [a, b, d].forEach(v => { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); });
+    };
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const a = grid[j*(N+1)+i], b = grid[j*(N+1)+i+1], d = grid[(j+1)*(N+1)+i], e = grid[(j+1)*(N+1)+i+1]; tri(a, d, b); tri(b, d, e); }
+    const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+    ground.add(new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors:true, flatShading:true })));
+    if (loop) ground.add(mesh(new T.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI/2), mat('#4f9fbe'), cx, water, cz));
+    // Straße mit Randstreifen und Mittellinie
+    const strip = (from, to, color, lift, dashed) => {
+      const v = [];
+      for (let i = 0; i < near.length; i++){
+        const n = near[i]; if (n + 1 >= count || (dashed && n % 3 === 2)) continue;
+        const a = path[n], b = path[n+1], len = Math.hypot(b.x - a.x, b.z - a.z) || 1, sx = -(b.z - a.z) / len, sz = (b.x - a.x) / len;
+        const q = (p, o) => [p.x + sx*o, p.y + lift, p.z + sz*o];
+        v.push(...q(a, from), ...q(a, to), ...q(b, from), ...q(b, from), ...q(a, to), ...q(b, to));
+      }
+      const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
+      ground.add(new T.Mesh(g, new T.MeshBasicMaterial({ color, side:T.DoubleSide })));
+    };
+    strip(-4.2, 4.2, '#c9bda0', -.05); strip(-3.4, 3.4, '#6e6a62', 0); strip(-.12, .12, '#fffaf1', .04, true);
+    // Bäume und Häuser
+    const trees = [], homes = [], G = 17;
+    for (let gx = Math.floor((cx - SIZE/2) / G); gx < (cx + SIZE/2) / G; gx++) for (let gz = Math.floor((cz - SIZE/2) / G); gz < (cz + SIZE/2) / G; gz++){
+      const x = (gx + rnd(gx, gz, 3)) * G, z = (gz + rnd(gx, gz, 4)) * G, pick = rnd(gx, gz, 5);
+      if (pick > .34 || Math.hypot(x - me.x, z - me.z) > 560) continue;
+      const l = land(x, z); if (l.lake || l.d < 9) continue;
+      if (pick < .012 && l.d > 16 && l.d < 60) homes.push({ x, y:l.y, z, r:rnd(gx, gz, 6) });
+      else if (noise(x / 90, z / 90) > .38 || l.d < 22) trees.push({ x, y:l.y, z, s:.7 + rnd(gx, gz, 7) * .9, k:rnd(gx, gz, 8) });
+    }
+    const forest = (geom, color, lift, list) => {
+      const inst = new T.InstancedMesh(geom, mat(color), list.length), o = new T.Object3D();
+      list.forEach((t, i) => { o.position.set(t.x, t.y + lift * t.s, t.z); o.scale.setScalar(t.s); o.updateMatrix(); inst.setMatrixAt(i, o.matrix); });
+      inst.frustumCulled = false; ground.add(inst);
+    };
+    forest(new T.CylinderGeometry(.35, .5, 2.4, 5), '#7a5a3c', 1.2, trees);
+    forest(new T.ConeGeometry(2.4, 7, 6), '#3f6f45', 5.6, trees.filter(t => t.k < .65));
+    forest(new T.IcosahedronGeometry(2.7, 0), '#6f9440', 4.2, trees.filter(t => t.k >= .65));
+    homes.forEach(h => {
+      const house = new T.Group(); house.position.set(h.x, h.y, h.z); house.rotation.y = h.r * 6.3;
+      house.add(mesh(new T.BoxGeometry(8, 5, 6), mat(['#f2e2c4','#e9b98f','#f4d27a','#e7d9d0'][Math.floor(h.r * 4)]), 0, 2.5, 0));
+      const roof = mesh(new T.ConeGeometry(6, 3.2, 4), mat('#b5533c'), 0, 6.6, 0); roof.rotation.y = Math.PI/4; house.add(roof); ground.add(house);
+    });
+    // Start- und Zielbogen
+    [[0, '#2f8a4a'], [route.length, '#c0392b']].forEach(([at_, color]) => {
+      const p = sample(at_), q = sample(at_ ? at_ - STEP : STEP); if (Math.abs(p.x - cx) > SIZE/2 || Math.abs(p.z - cz) > SIZE/2) return;
+      const arch = new T.Group(); arch.position.set(p.x, p.y, p.z); arch.rotation.y = Math.atan2(q.x - p.x, q.z - p.z);
+      arch.add(mesh(new T.BoxGeometry(.4, 6, .4), mat('#fffaf1'), -4.4, 3, 0), mesh(new T.BoxGeometry(.4, 6, .4), mat('#fffaf1'), 4.4, 3, 0), mesh(new T.BoxGeometry(9.2, 1.4, .3), mat(color), 0, 6, 0));
+      ground.add(arch);
+    });
+    world.center = { x:me.x, z:me.z };
+  }
+
+  // Fahrer mit Rad (blickt Richtung +z)
+  const rider = new T.Group(), dark = mat('#2d2a22'), frame = mat('#e0457b'), jersey = mat('#1f7a6d'), skin = mat('#d9a47c');
+  const bar = (a, b, r, m) => { const va = new T.Vector3(...a), vb = new T.Vector3(...b), o = mesh(new T.CylinderGeometry(r, r, 1, 6), m);
+    const set = (p, q) => { o.position.copy(p).add(q).multiplyScalar(.5); o.scale.y = p.distanceTo(q); o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0), q.clone().sub(p).normalize()); };
+    set(va, vb); o.userData.set = set; rider.add(o); return o; };
+  const wheels = [-.55, .55].map(z => { const w = new T.Group(); w.position.set(0, .34, z);
+    w.add(mesh(new T.TorusGeometry(.33, .035, 6, 20), dark), mesh(new T.BoxGeometry(.01, .62, .02), dark), mesh(new T.BoxGeometry(.01, .02, .62), dark));
+    w.children[0].rotation.y = Math.PI/2; rider.add(w); return w; });
+  [[[0,.34,-.55],[0,.34,-.05]], [[0,.34,-.05],[0,.82,-.2]], [[0,.34,-.55],[0,.82,-.2]], [[0,.82,-.2],[0,.84,.36]], [[0,.34,-.05],[0,.84,.36]], [[0,.84,.36],[0,.34,.55]], [[0,.84,.36],[0,.98,.42]]]
+    .forEach(([a, b]) => bar(a, b, .028, frame));
+  bar([-.22,.98,.42], [.22,.98,.42], .022, dark);
+  bar([0,.96,-.2], [0,1.42,.2], .15, jersey);
+  [-.17, .17].forEach(x => { bar([x,1.38,.16], [x,1.0,.42], .045, skin); });
+  rider.add(mesh(new T.SphereGeometry(.14, 10, 8), skin, 0, 1.62, .3), mesh(new T.SphereGeometry(.16, 10, 6, 0, 7, 0, 1.6), mat('#fffaf1'), 0, 1.65, .3));
+  const legs = [-.13, .13].map(x => ({ x, thigh:bar([x,.98,-.2], [x,.7,.1], .07, dark), shin:bar([x,.7,.1], [x,.34,-.05], .05, skin) }));
+  rider.scale.setScalar(1.7); scene.add(rider);
+
+  const w = world = { renderer, scene, frame:0, center:null };
+  let shown = rr.m, crank = 0, before = performance.now(), first = true;
+  const camPos = new T.Vector3(), camAim = new T.Vector3();
+  function draw(now){
+    w.frame = requestAnimationFrame(draw);
+    const dt = Math.min(.1, Math.max(0, (now - before) / 1000)); before = now;
+    if (!rr || $('tab-route').hidden || !box.clientWidth) return;
+    if (box.clientWidth !== w.width || box.clientHeight !== w.height){ w.width = box.clientWidth; w.height = box.clientHeight; renderer.setSize(w.width, w.height); cam.aspect = w.width / w.height; cam.updateProjectionMatrix(); }
+    // zwischen den Sekundenschritten weich weiterrollen
+    const goal = Math.min(route.length, rr.m + (rr.running ? rr.v * Math.min(1, (Date.now() - rr.last) / 1000) : 0));
+    shown = Math.abs(goal - shown) > 40 ? goal : shown + (goal - shown) * Math.min(1, dt * 4);
+    const me = sample(shown), ahead = sample(shown + 14), back = sample(shown - 8);
+    let dx = ahead.x - back.x, dz = ahead.z - back.z; const len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len;
+    if (!w.center || Math.hypot(me.x - w.center.x, me.z - w.center.z) > 120) build(shown);
+    rider.position.set(me.x - dz * 1.4, me.y + .02, me.z + dx * 1.4);   // auf der rechten Fahrbahnseite
+    rider.rotation.set(0, Math.atan2(dx, dz), 0);
+    const moving = rr.running && rr.v > .2;
+    if (moving){ wheels.forEach(o => o.rotation.x += rr.v * dt / .56); crank += (live.cadence || 80) / 60 * 2 * Math.PI * dt; }
+    legs.forEach((l, i) => {
+      const a = crank + i * Math.PI, foot = new T.Vector3(l.x, .34 + Math.sin(a) * .17, -.05 + Math.cos(a) * .17), hip = new T.Vector3(l.x, .98, -.18);
+      const knee = hip.clone().add(foot).multiplyScalar(.5).add(new T.Vector3(0, .06, .24));
+      l.thigh.userData.set(hip, knee); l.shin.userData.set(knee, foot);
+    });
+    const wantPos = new T.Vector3(me.x - dx * 8.5 - dz * .9, Math.max(me.y, back.y) + 4.2, me.z - dz * 8.5 + dx * .9);
+    const wantAim = new T.Vector3(me.x + dx * 9 - dz * 1.2, ahead.y + 1.4, me.z + dz * 9 + dx * 1.2);
+    if (first){ camPos.copy(wantPos); camAim.copy(wantAim); first = false; }
+    else { const f = Math.min(1, dt * 3); camPos.lerp(wantPos, f); camAim.lerp(wantAim, f); if (camPos.distanceTo(wantPos) > 40){ camPos.copy(wantPos); camAim.copy(wantAim); } }
+    cam.position.copy(camPos); cam.lookAt(camAim);
+    renderer.render(scene, cam);
+  }
+  w.frame = requestAnimationFrame(draw);
+}
+
+// Neue Fahrten vom BOLT beim Öffnen holen, höchstens alle 10 Minuten
+async function autoSync(){
+  if (!store.get('refresh') || !navigator.onLine || $('bSync').disabled || Date.now() - Number(store.get('syncAt')) < 600000) return;
+  store.set('syncAt', Date.now()); $('bSync').disabled = true;
+  try {
+    const added = await syncWahoo(true); await dedupe();
+    if (added){ await renderHistory(); await renderHome(); }
+  } catch(e){ log('Automatischer Abgleich: ' + e.message); }
+  $('bSync').disabled = false;
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && plan) autoSync(); });
 async function init(){
   $('redirect').textContent = REDIRECT;
   $('ftp').value = store.get('ftp') || 140;
@@ -1687,6 +2063,7 @@ async function init(){
     } catch(e){ log(e.message); alert(e.message); }
   }
   if (store.get('refresh') || store.get('access')) $('bWahoo').textContent = 'Wahoo neu verbinden';
+  autoSync();
 }
 init();
 </script>
