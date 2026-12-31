@@ -6,37 +6,53 @@
 <title>Rad-Training</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="app-192.png">
-<meta name="theme-color" content="#0e0f13">
+<meta name="theme-color" content="#f7eedf">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-  #map{height:420px;border-radius:12px;margin:10px 0} .row{padding:8px 0;border-top:1px solid #333;cursor:pointer} .good{color:#4ade80}
-  body{font-family:system-ui,sans-serif;background:#111;color:#eee;margin:0 auto;padding:12px;max-width:1100px}
+  #map{height:420px;border-radius:12px;margin:10px 0} .row{padding:8px 0;border-top:1px solid #e2d3b5;cursor:pointer} .good{color:#2f7d3a}
+  html{background:#f7eedf} #topo{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+  body{font-family:system-ui,sans-serif;color:#2d2a22;margin:0 auto;padding:12px;max-width:1100px}
   nav{display:flex;gap:6px;flex-wrap:wrap}
-  button{font-size:1rem;padding:11px 16px;border:0;border-radius:10px;background:#2563eb;color:#fff;margin:3px;cursor:pointer}
-  button.alt{background:#333} button.on{background:#16a34a} button.stop{background:#dc2626} button:disabled{opacity:.4}
-  input,select{font-size:1rem;padding:8px;background:#222;color:#eee;border:1px solid #444;border-radius:8px;color-scheme:dark}
-  .card{background:#1f1f1f;border-radius:12px;padding:12px;margin:10px 0}
-  .card.done{opacity:.55} .card.today{outline:2px solid #2563eb}
+  button{font-size:1rem;padding:11px 16px;border:0;border-radius:10px;background:#1f7a6d;color:#fff;margin:3px;cursor:pointer}
+  button.alt{background:#ecdfc4;color:#2d2a22} button.on{background:#2f8a4a} button.stop{background:#b83a2a} button:disabled{opacity:.4}
+  input,select{font-size:1rem;padding:8px;background:#fffdf8;color:#2d2a22;border:1px solid #d9c9a8;border-radius:8px;color-scheme:light}
+  .card{background:#fffaf1;border:1px solid #e2d3b5;border-radius:12px;padding:12px;margin:10px 0}
+  .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
   #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
-  .fitrow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start} .spark{flex:0 0 190px;height:190px;box-sizing:border-box;background:#111;border:1px solid #333;border-radius:18px;padding:10px;display:flex;flex-direction:column}
-  .spark svg{flex:1;width:100%;min-height:0;margin:6px 0} .spark .num{font-size:2rem;font-weight:700} #version{font-size:11px;color:#666;text-align:center;margin-top:16px}
+  .fitrow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start} .spark{flex:0 0 190px;height:190px;box-sizing:border-box;background:#f7eedf;border:1px solid #e2d3b5;border-radius:18px;padding:10px;display:flex;flex-direction:column}
+  .spark svg{flex:1;width:100%;min-height:0;margin:6px 0} .spark .num{font-size:2rem;font-weight:700} #version{font-size:11px;color:#7a705c;text-align:center;margin-top:16px}
   #splash{position:fixed;inset:0;z-index:2000;background:#0e0f13;display:flex;justify-content:center;transition:opacity .4s}
   #splash img{height:100%;max-width:100%;object-fit:contain;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
   #map3d{height:42vh;border-radius:12px;margin:6px 0;overflow:hidden;background:linear-gradient(#5b8fd6,#cfe2f7 45%,#222 46%)} #map3d .maplibregl-ctrl-attrib{color:#000}
-  .muted{color:#999} .warn{color:#fbbf24}
+  .muted{color:#6f6552} .warn{color:#9a5b00}
   .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
-  .box{background:#1f1f1f;border-radius:12px;padding:10px;text-align:center}
+  .box{background:#fffaf1;border:1px solid #e2d3b5;border-radius:12px;padding:10px;text-align:center}
   .val{font-size:3.4rem;font-weight:700;font-variant-numeric:tabular-nums}
   #graph{width:100%;height:90px;display:block}
-  #log{font:12px monospace;background:#000;padding:8px;height:140px;overflow:auto;white-space:pre-wrap;user-select:text}
+  #log{font:12px monospace;background:#fffdf8;border:1px solid #e2d3b5;padding:8px;height:140px;overflow:auto;white-space:pre-wrap;user-select:text}
   [hidden]{display:none!important}
   #lost{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#b45309;color:#fff;border-radius:10px;padding:12px;text-align:center}
+  .yearbar{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:14px 0 8px} .legend{display:flex;gap:16px;font-size:.85rem} .legend span{display:flex;align-items:center;gap:4px}
+  .months{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-flow:dense;gap:8px;align-items:start}
+  .month{background:#fffaf1;border:1px solid #e2d3b5;border-radius:10px;padding:8px} .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:.75rem;color:#7a705c}
+  .days>*{height:30px;display:flex;align-items:center;justify-content:center} .days button{margin:1px;padding:0;height:28px;border-radius:7px;background:#efe2c8;gap:1px} .days button.sel{outline:2px solid #2d2a22}
+  .mini{width:21px;height:21px;flex:0 1 auto;min-width:0} .mini g{stroke-width:7} .daybox{grid-column:1/-1;margin:0}
 </style>
 </head>
 <body>
+<svg id="topo" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg>
+<script>
+  { // Höhenlinien im Hintergrund
+    let t = '';
+    [[140,120,12],[1150,300,15],[480,800,13]].forEach(([cx,cy,n], k) => { for (let r = 1; r <= n; r++){ let d = '';
+      for (let i = 0; i <= 90; i++){ const a = i / 90 * Math.PI * 2, R = r * 27 * (1 + .16 * Math.sin(3*a + k + r*.25) + .08 * Math.sin(5*a - r*.4));
+        d += (i ? 'L' : 'M') + (cx + R * Math.cos(a)).toFixed(0) + ' ' + (cy + R * Math.sin(a)).toFixed(0); }
+      t += '<path d="' + d + 'Z" fill="none" stroke="#bd9a66" stroke-opacity=".35"/>'; } });
+    document.getElementById('topo').innerHTML = t; }
+</script>
 <div id="splash"><img src="splash.jpg" alt="" onerror="this.parentNode.remove()"></div>
 <script>
   { const s = document.getElementById('splash'), go = () => { s.style.opacity = 0; setTimeout(() => s.remove(), 400); };
@@ -114,9 +130,9 @@
 <section id="tab-hist" hidden>
   <div id="histList">
     <div class="card"><b id="weekSum"></b><br><button id="bSync">Fahrten von Wahoo laden</button>
-      <label class="muted">FIT- oder GPX-Dateien importieren: <input id="fitFile" type="file" multiple></label>
+      <label class="muted">FIT- oder GPX-Dateien importieren (auch .gz): <input id="fitFile" type="file" multiple></label>
       <div id="histMsg" class="muted"></div></div>
-    <div id="rideList"></div>
+    <div id="calendar"></div>
   </div>
   <div id="rideDetail" hidden></div>
 </section>
@@ -234,7 +250,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.12 · 31.12.2026, 00:40 Uhr';
+const VERSION = '0.13 · 31.12.2026, 09:50 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -421,7 +437,7 @@ function render(){
         else row.append(el('span', ' Senden geht von 6 Tagen vorher bis zum Trainingstag. ', 'muted'));
       }
       if (!ride) row.append(button('▶ Anleitung', () => startExercises(e)));
-      row.append(button('Erledigt', () => { e.status = 'done'; savePlan(); }, 'alt'));
+      row.append(button('Erledigt', () => { e.status = 'done'; e.doneAt = today(); savePlan(); }, 'alt'));
       row.append(button('Fällt aus', async () => { await unsend(e); e.status = 'skipped'; savePlan(); }, 'alt'));
       const move = el('input'); move.type = 'date'; move.value = e.date; move.title = 'Verschieben';
       move.onchange = async () => { if (!move.value) return; await unsend(e); e.date = move.value; savePlan(); render(); };
@@ -469,8 +485,8 @@ function draw(){
   $('intensity').textContent = Math.round(run.factor * 100) + ' %';
   const max = Math.max(...run.steps.map(stepWatts)); let x = 0, svg = '';
   run.steps.forEach((s, i) => { const w = s[1] / total * 1000, h = stepWatts(s) / max * 95;
-    svg += '<rect x="' + x + '" y="' + (100-h) + '" width="' + Math.max(1, w-1) + '" height="' + h + '" fill="' + (i === run.i ? '#16a34a' : '#2563eb') + '"/>'; x += w; });
-  svg += '<rect x="' + (passed / total * 1000) + '" y="0" width="3" height="100" fill="#fff"/>';
+    svg += '<rect x="' + x + '" y="' + (100-h) + '" width="' + Math.max(1, w-1) + '" height="' + h + '" fill="' + (i === run.i ? '#1f7a6d' : '#a9ccc2') + '"/>'; x += w; });
+  svg += '<rect x="' + (passed / total * 1000) + '" y="0" width="3" height="100" fill="#2d2a22"/>';
   $('graph').innerHTML = svg;
 }
 async function lockScreen(){ try { wake = await navigator.wakeLock.request('screen'); } catch(e){} }
@@ -777,9 +793,11 @@ async function importFit(files){
   let ok = 0, bad = [];
   for (const file of files){
     try {
-      const fit = /\.gpx$/i.test(file.name) ? parseGpx(await file.text()) : parseFit(await file.arrayBuffer());
+      const packed = /\.gz$/i.test(file.name), name = file.name.replace(/\.gz$/i, '');
+      const body = packed ? new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))) : new Response(file);
+      const fit = /\.gpx$/i.test(name) ? parseGpx(await body.text()) : parseFit(await body.arrayBuffer());
       const same = (await allRides()).find(r => Math.abs(new Date(r.start) - new Date(fit.start)) < 120000);
-      const ride = same ? { ...same, data:fit.data } : { id:'file-' + fit.start, source:'file', start:fit.start, name:file.name.replace(/\.(fit|gpx)$/i, ''), data:fit.data };
+      const ride = same ? { ...same, data:fit.data } : { id:'file-' + fit.start, source:'file', start:fit.start, name:name.replace(/\.(fit|gpx)$/i, ''), data:fit.data };
       ride.summary = summarize(fit.data, ftp()); await putRide(ride); ok++;
     } catch(e){ bad.push(file.name + ': ' + e.message); }
   }
@@ -796,14 +814,70 @@ async function renderHistory(){
   const week = rides.filter(r => monday(r.start) === monday(new Date()));
   const total = k => week.reduce((a,r) => a + (r.summary[k] || 0), 0);
   $('weekSum').textContent = 'Diese Woche: ' + week.length + ' Fahrten, ' + hms(total('dur')) + ', ' + de(Math.round(total('dist'))) + ' km, Belastung ' + total('load');
-  const list = $('rideList'); list.textContent = '';
-  if (!rides.length) list.append(el('div', 'Noch keine Fahrten gespeichert.', 'card'));
-  rides.forEach(r => {
-    const s = r.summary, c = el('div', null, 'card click');
-    c.append(el('b', dateText(r.start) + ' · ' + r.name), el('span', '  ' + ({app:'drinnen', wahoo:'Wahoo', file:'Datei'})[r.source], 'muted'));
-    c.append(el('div', [hms(s.dur), s.dist !== null && de(s.dist) + ' km', s.pAvg !== null && 'Ø ' + s.pAvg + ' W', s.hAvg !== null && 'Ø Puls ' + s.hAvg, s.load !== null && 'Belastung ' + s.load].filter(Boolean).join(' · '), 'muted'));
-    c.onclick = () => showRide(r.id); list.append(c);
-  });
+  renderCalendar(rides);
+}
+
+// ---------- Jahresansicht ----------
+let calYear = null, calDay = null;
+const KINDS = { ride:'Rad', strength:'Kraft', yoga:'Yoga' };
+const mini = k => '<svg viewBox="0 0 100 100" class="mini" aria-hidden="true">' + ICONS[k] + '</svg>';
+function activities(rides){
+  const byDay = {}, add = (k, a) => (byDay[k] = byDay[k] || []).push(a);
+  rides.forEach(r => add(iso(new Date(r.start)), { kind:'ride', ride:r }));
+  plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength'))
+    .forEach(e => add(e.doneAt || e.date, { kind:e.type, title:definition(e).title }));
+  return byDay;
+}
+function rideCard(r){
+  const s = r.summary, c = el('div', null, 'card click');
+  c.append(el('b', dateText(r.start) + ' · ' + r.name), el('span', '  ' + ({app:'drinnen', wahoo:'Wahoo', file:'Datei'})[r.source], 'muted'));
+  c.append(el('div', [hms(s.dur), s.dist !== null && de(s.dist) + ' km', s.pAvg !== null && 'Ø ' + s.pAvg + ' W', s.hAvg !== null && 'Ø Puls ' + s.hAvg, s.load !== null && 'Belastung ' + s.load].filter(Boolean).join(' · '), 'muted'));
+  c.onclick = () => showRide(r.id); return c;
+}
+function renderCalendar(rides){
+  const box = $('calendar'); box.textContent = '';
+  const byDay = activities(rides), keys = Object.keys(byDay).sort();
+  const years = [...new Set(keys.map(k => +k.slice(0,4)).concat(new Date().getFullYear()))].sort((a,b) => b - a);
+  if (!years.includes(calYear)) calYear = keys.length ? +keys[keys.length-1].slice(0,4) : years[0];
+
+  const bar = el('div', null, 'yearbar'), label = el('label', 'Jahr '), sel = el('select');
+  years.forEach(y => sel.append(new Option(y, y))); sel.value = calYear;
+  sel.onchange = () => { calYear = +sel.value; calDay = null; renderCalendar(rides); };
+  label.append(sel);
+  const legend = el('div', null, 'legend');
+  Object.entries(KINDS).forEach(([k, name]) => { const x = el('span'); x.innerHTML = mini(k) + name; legend.append(x); });
+  bar.append(label, legend);
+
+  const inYear = keys.filter(k => k.startsWith(calYear + '-')).flatMap(k => byDay[k]);
+  const own = inYear.filter(a => a.ride).map(a => a.ride), sum = f => own.reduce((a,r) => a + (r.summary[f] || 0), 0);
+  const total = el('div', own.length + ' Fahrten · ' + de(Math.round(sum('dist'))) + ' km · ' + de(Math.round(sum('dur') / 3600)) + ' Stunden · ' +
+    de(Math.round(sum('climb'))) + ' Höhenmeter · ' + inYear.filter(a => a.kind === 'strength').length + ' × Kraft · ' + inYear.filter(a => a.kind === 'yoga').length + ' × Yoga', 'card');
+
+  const months = el('div', null, 'months');
+  for (let m = 0; m < 12; m++){
+    const month = el('div', null, 'month'), grid = el('div', null, 'days');
+    month.append(el('b', new Date(calYear, m, 1).toLocaleDateString('de-DE', { month:'long' })), grid);
+    ['Mo','Di','Mi','Do','Fr','Sa','So'].forEach(d => grid.append(el('span', d)));
+    for (let i = 0; i < (new Date(calYear, m, 1).getDay() + 6) % 7; i++) grid.append(el('span'));
+    const len = new Date(calYear, m + 1, 0).getDate();
+    for (let d = 1; d <= len; d++){
+      const key = calYear + '-' + pad(m+1) + '-' + pad(d), acts = byDay[key];
+      if (!acts){ grid.append(el('span', String(d))); continue; }
+      const kinds = [...new Set(acts.map(a => a.kind))], b = el('button', null, calDay === key ? 'sel' : '');
+      b.innerHTML = kinds.slice(0, 2).map(mini).join('');
+      b.setAttribute('aria-label', d + '.' + (m+1) + '.: ' + kinds.map(k => KINDS[k]).join(', '));
+      b.onclick = () => { calDay = calDay === key ? null : key; renderCalendar(rides); const x = box.querySelector('.daybox'); if (x) x.scrollIntoView({ block:'nearest' }); };
+      grid.append(b);
+    }
+    months.append(month);
+    if (calDay && calDay.startsWith(calYear + '-' + pad(m+1)) && byDay[calDay]){
+      const info = el('div', null, 'daybox card'); info.append(el('b', day(calDay).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'long' })));
+      byDay[calDay].forEach(a => info.append(a.ride ? rideCard(a.ride) : el('div', KINDS[a.kind] + ': ' + a.title, 'card')));
+      months.append(info);
+    }
+  }
+  box.append(bar, total, months);
+  if (!keys.length) box.append(el('div', 'Noch keine Fahrten gespeichert.', 'card'));
 }
 function chart(title, x, y, color, unit){
   if (!y.some(v => v !== null)) return '';
@@ -847,7 +921,7 @@ async function showRide(id){
   if (r.data){
     const d = r.data, g = el('div');
     const hasMap = d.lat.some(a => a !== null);
-    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Höhe', d.s, d.alt, '#a3a3a3', 'm') + chart('Geschwindigkeit', d.s, speeds(d), '#34d399', 'km/h') + chart('Leistung', d.s, d.p, '#60a5fa', 'W') + chart('Puls', d.s, d.h, '#f87171', 'Schläge') + chart('Trittfrequenz', d.s, d.c, '#fbbf24', 'U/min');
+    g.innerHTML = (hasMap ? (window.L ? '<div id="map"></div>' : track(d)) : '') + chart('Höhe', d.s, d.alt, '#8a806c', 'm') + chart('Geschwindigkeit', d.s, speeds(d), '#1f7a6d', 'km/h') + chart('Leistung', d.s, d.p, '#2f6db0', 'W') + chart('Puls', d.s, d.h, '#c0392b', 'Schläge') + chart('Trittfrequenz', d.s, d.c, '#b7791f', 'U/min');
     box.append(g);
     if (hasMap) drawMap(g.querySelector('#map'), d);
   } else box.append(el('div', 'Für diese Fahrt liegen nur Durchschnittswerte vor. Du kannst die FIT-Datei importieren.', 'card muted'));
@@ -907,7 +981,7 @@ function spark(f){
   const box = el('div', null, 'spark');
   const v = (f ? f.series : []).slice(-90);
   if (v.length < 2){ box.append(el('div', 'Fitnesskurve', 'muted'), el('div', 'Noch zu wenig Daten', 'muted')); return box; }
-  const now = v[v.length-1], raw = now - v[Math.max(0, v.length-15)], diff = Math.abs(raw) < .05 ? 0 : raw, color = diff >= 0 ? '#4ade80' : '#f87171';
+  const now = v[v.length-1], raw = now - v[Math.max(0, v.length-15)], diff = Math.abs(raw) < .05 ? 0 : raw, color = diff >= 0 ? '#2f7d3a' : '#c0392b';
   const lo = Math.min(...v), span = Math.max(5, Math.max(...v) - lo);
   const line = v.map((y, i) => (i / (v.length-1) * 100).toFixed(1) + ',' + (95 - (y-lo) / span * 90).toFixed(1)).join(' ');
   box.innerHTML = '<div><span class="num">' + Math.round(now) + '</span> <span style="color:' + color + '">' + (diff >= 0 ? '▲ +' : '▼ ') + diff.toFixed(1).replace('.', ',') + '</span></div>' +
@@ -964,7 +1038,7 @@ async function renderHome(){
   }
 
   const acts = rides.map(r => ({ when:r.start, text:r.name + ' · ' + hms(r.summary.dur) + (r.summary.dist !== null ? ' · ' + de(r.summary.dist) + ' km' : ''), id:r.id }))
-    .concat(plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength')).map(e => ({ when:day(e.date).toISOString(), text:definition(e).title })))
+    .concat(plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength')).map(e => ({ when:day(e.doneAt || e.date).toISOString(), text:definition(e).title })))
     .sort((a,b) => b.when.localeCompare(a.when)).slice(0, 3);
   const last = card('Letzte Aktivitäten');
   if (!acts.length) last.append(el('div', 'Noch nichts erfasst.', 'muted'));
@@ -1039,9 +1113,9 @@ function animate(attr, from, to){
 function figure(key){
   const f = FIG[key], a = FROM[key];
   const line = (p, q, c) => '<polyline points="' + p + '" fill="none" stroke="' + c + '" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">' + animate('points', q, p) + '</polyline>';
-  return '<svg viewBox="0 0 200 120" class="figure">' + (f.top ? '' : '<line x1="5" y1="115" x2="195" y2="115" stroke="#555" stroke-width="2"/>') +
-    (f.f || []).map((p, i) => line(p, a.f[i], '#777')).join('') + f.b.map((p, i) => line(p, a.b[i], '#eee')).join('') +
-    '<circle cx="' + f.h[0] + '" cy="' + f.h[1] + '" r="10" fill="#eee">' + animate('cx', a.h[0], f.h[0]) + animate('cy', a.h[1], f.h[1]) + '</circle></svg>';
+  return '<svg viewBox="0 0 200 120" class="figure">' + (f.top ? '' : '<line x1="5" y1="115" x2="195" y2="115" stroke="#c3b293" stroke-width="2"/>') +
+    (f.f || []).map((p, i) => line(p, a.f[i], '#a89a80')).join('') + f.b.map((p, i) => line(p, a.b[i], '#3d382d')).join('') +
+    '<circle cx="' + f.h[0] + '" cy="' + f.h[1] + '" r="10" fill="#3d382d">' + animate('cx', a.h[0], f.h[0]) + animate('cy', a.h[1], f.h[1]) + '</circle></svg>';
 }
 // ---------- Muskelgrafik (vorn links, hinten rechts) ----------
 const MUSCLES = {
@@ -1051,11 +1125,11 @@ const MUSCLES = {
   Gesäß:[[156,101,9,10],[174,101,9,10]], Beinbeuger:[[156,128,7,17],[174,128,7,17]], Waden:[[156,167,5,15],[174,167,5,15]]
 };
 function body(main, help){
-  const shape = x => '<g transform="translate(' + x + ',0)" fill="#3a3a3a" stroke="#3a3a3a" stroke-linecap="round"><circle cx="55" cy="22" r="13"/><path d="M32 40H78L70 72L72 106H38L40 72Z" stroke-width="8"/>' +
+  const shape = x => '<g transform="translate(' + x + ',0)" fill="#ddcca9" stroke="#ddcca9" stroke-linecap="round"><circle cx="55" cy="22" r="13"/><path d="M32 40H78L70 72L72 106H38L40 72Z" stroke-width="8"/>' +
     '<path d="M32 44L20 108M78 44L90 108" stroke-width="12"/><path d="M46 108L44 196M64 108L66 196" stroke-width="17"/></g>';
   const spots = (list, c) => list.map(n => MUSCLES[n].map(([x,y,rx,ry]) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + rx + '" ry="' + ry + '" fill="' + c + '"/>').join('')).join('');
   return '<svg viewBox="0 0 220 220" class="muscles">' + shape(0) + shape(110) + spots(help, '#f59e0b') + spots(main, '#ef4444') +
-    '<g fill="#999" font-size="11" text-anchor="middle"><text x="55" y="216">vorn</text><text x="165" y="216">hinten</text></g></svg>' +
+    '<g fill="#6f6552" font-size="11" text-anchor="middle"><text x="55" y="216">vorn</text><text x="165" y="216">hinten</text></g></svg>' +
     '<div><span style="color:#ef4444">●</span> ' + main.join(', ') + (help.length ? '<br><span style="color:#f59e0b">●</span> ' + help.join(', ') : '') + '</div>';
 }
 
@@ -1102,7 +1176,7 @@ function showExercise(){
   const last = ex.i === ex.steps.length - 1;
   const next = () => {
     if (!last){ ex.i++; showExercise(); return; }
-    ex.e.status = 'done'; savePlan(); endExercises(); render();
+    ex.e.status = 'done'; ex.e.doneAt = today(); savePlan(); endExercises(); render();
   };
   if (x.sec) box.append(button2('▶ Timer starten', ev => {
     ev.target.disabled = true; const end = Date.now() + x.sec * 1000;
@@ -1247,7 +1321,7 @@ function drawRoute(){
   const span = Math.max(50, hi - lo), step = Math.max(1, Math.floor(r.pts.length / 500));
   const line = r.pts.filter((_, i) => i % step === 0 || i === r.pts.length-1).map(p => (p[3] / r.length * 1000).toFixed(1) + ',' + (95 - (p[2]-lo) / span * 85).toFixed(1)).join(' ');
   const x = rr.m / r.length * 1000;
-  $('profile').innerHTML = '<polygon points="0,100 ' + line + ' 1000,100" fill="#374151"/><rect x="0" y="96" width="' + x + '" height="4" fill="#16a34a"/><rect x="' + x + '" y="0" width="3" height="100" fill="#fff"/>';
+  $('profile').innerHTML = '<polygon points="0,100 ' + line + ' 1000,100" fill="#d5c3a0"/><rect x="0" y="96" width="' + x + '" height="4" fill="#1f7a6d"/><rect x="' + x + '" y="0" width="3" height="100" fill="#2d2a22"/>';
   if (rr.running) camera(true);
   if (marker){ marker.setLatLng([pos[0], pos[1]]); if (rr.running) rmap.panTo([pos[0], pos[1]], { animate:false }); }
 }
@@ -1370,17 +1444,17 @@ function goalArt(g, longest){
   const at2 = k => (1-t)**3*P[0][k] + 3*(1-t)**2*t*P[1][k] + 3*(1-t)*t*t*P[2][k] + t**3*P[3][k];
   const weeks = g.date ? Math.max(0, Math.ceil((day(g.date) - day(today())) / 6048e5)) : null;
   box.innerHTML = '<div><span class="num">' + Math.round(share*100) + ' %</span></div><svg viewBox="0 0 100 100">' +
-    '<path d="M0 100L34 46L50 66L76 22L100 62V100Z" fill="#1e293b"/><path d="M68 36L76 22L84 36L78 33L74 38Z" fill="#e5e7eb"/>' +
-    '<path d="M8 88C55 92 30 40 88 24" fill="none" stroke="#9ca3af" stroke-width="3" stroke-dasharray="5 4"/>' +
-    '<path d="M88 24V6" stroke="#fff" stroke-width="2"/><path d="M88 6L72 10L88 15Z" fill="#ef4444"/>' +
-    '<circle cx="' + at2(0).toFixed(1) + '" cy="' + at2(1).toFixed(1) + '" r="6" fill="#4ade80" stroke="#fff" stroke-width="2"/></svg>' +
+    '<path d="M0 100L34 46L50 66L76 22L100 62V100Z" fill="#c9b48d"/><path d="M68 36L76 22L84 36L78 33L74 38Z" fill="#fffaf1"/>' +
+    '<path d="M8 88C55 92 30 40 88 24" fill="none" stroke="#6f6552" stroke-width="3" stroke-dasharray="5 4"/>' +
+    '<path d="M88 24V6" stroke="#2d2a22" stroke-width="2"/><path d="M88 6L72 10L88 15Z" fill="#ef4444"/>' +
+    '<circle cx="' + at2(0).toFixed(1) + '" cy="' + at2(1).toFixed(1) + '" r="6" fill="#2f8a4a" stroke="#fff" stroke-width="2"/></svg>' +
     '<div class="muted" style="font-size:12px">der nötigen Fahrtdauer<br>' + (weeks === null ? 'Termin fehlt noch' : 'noch ' + weeks + ' Wochen') + '</div>';
   return box;
 }
 const ICONS = {
-  ride:'<g fill="none" stroke="#60a5fa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="68" r="18"/><circle cx="78" cy="68" r="18"/><path d="M22 68L38 40H68L50 68H22M50 68L34 32M68 40L78 68M68 40L64 30H73Q79 32 74 37M28 32H40"/></g>',
-  yoga:'<g fill="none" stroke="#c084fc" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="20" r="8" fill="#c084fc" stroke="none"/><path d="M50 36V62M50 42L30 56L18 62M50 42L70 56L82 62M50 62L24 76L62 80M50 62L76 76L38 80"/></g>',
-  strength:'<g fill="#fbbf24"><rect x="30" y="46" width="40" height="8"/><rect x="20" y="30" width="11" height="40" rx="4"/><rect x="69" y="30" width="11" height="40" rx="4"/><rect x="9" y="38" width="9" height="24" rx="4"/><rect x="82" y="38" width="9" height="24" rx="4"/></g>'
+  ride:'<g fill="none" stroke="#1f7a6d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="68" r="18"/><circle cx="78" cy="68" r="18"/><path d="M22 68L38 40H68L50 68H22M50 68L34 32M68 40L78 68M68 40L64 30H73Q79 32 74 37M28 32H40"/></g>',
+  yoga:'<g fill="none" stroke="#6b4fb3" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="20" r="8" fill="#6b4fb3" stroke="none"/><path d="M50 36V62M50 42L30 56L18 62M50 42L70 56L82 62M50 62L24 76L62 80M50 62L76 76L38 80"/></g>',
+  strength:'<g fill="#bd5317"><rect x="30" y="46" width="40" height="8"/><rect x="20" y="30" width="11" height="40" rx="4"/><rect x="69" y="30" width="11" height="40" rx="4"/><rect x="9" y="38" width="9" height="24" rx="4"/><rect x="82" y="38" width="9" height="24" rx="4"/></g>'
 };
 function nextArt(e){
   const box = el('div', null, 'spark'), kind = e.type === 'yoga' || e.type === 'strength' ? e.type : 'ride';
