@@ -35,6 +35,7 @@
   #log{font:12px monospace;background:#fffdf8;border:1px solid #e2d3b5;padding:8px;height:140px;overflow:auto;white-space:pre-wrap;user-select:text}
   [hidden]{display:none!important}
   #lost{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#b45309;color:#fff;border-radius:10px;padding:12px;text-align:center}
+  .goalart{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end} @media(min-width:900px){.goalart{flex-wrap:nowrap;flex-shrink:0}} .goalart .spark{flex:0 0 210px;height:200px}
   .yearbar{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin:14px 0 8px} .legend{display:flex;gap:16px;font-size:.85rem} .legend span{display:flex;align-items:center;gap:4px}
   .months{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));grid-auto-flow:dense;gap:8px;align-items:start}
   .month{background:#fffaf1;border:1px solid #e2d3b5;border-radius:10px;padding:8px} .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:.75rem;color:#7a705c}
@@ -250,7 +251,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.13 · 31.12.2026, 09:50 Uhr';
+const VERSION = '0.15 · 31.12.2026, 10:10 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -344,7 +345,7 @@ function definition(e){
   const k = adjust(), scaled = steps => steps.map(([n, sec, lo, hi]) => [n, sec, +(lo*k).toFixed(3), +(hi*k).toFixed(3)]);
   if (e.type === 'a') return { title:w.a[0], steps:w.a[2] ? w.a[1]() : scaled(w.a[1]()), test:!!w.a[2] };
   if (e.type === 'b') return { title:'Grundlage & Trittfrequenz ' + w.b + ' min', steps:scaled(cadenceRide(w.b)) };
-  if (e.type === 'long') return { title:'Lange Ausfahrt ' + w.long + ' min', steps:scaled(longRide(w.long)) };
+  if (e.type === 'long'){ const min = e.long || w.long; return { title:'Lange Ausfahrt ' + min + ' min', steps:scaled(longRide(min)) }; }
   return { title: e.type === 'yoga' ? 'Yoga zur Erholung' : 'Krafttraining', text:TEXT[e.type] };
 }
 
@@ -789,6 +790,16 @@ async function syncWahoo(){
       finished ? ' Alle ' + total + ' Einträge sind durchgesehen.' : ' Es gibt noch ältere (' + total + ' Einträge insgesamt). In 5 Minuten noch einmal tippen.');
   log(text); $('histMsg').textContent = text;
 }
+// Dieselbe Fahrt aus Wahoo und als Datei: nur den Wahoo-Eintrag behalten
+async function dedupe(){
+  const rides = await allRides();
+  for (const f of rides.filter(r => r.source === 'file')){
+    const w = rides.find(r => r.source === 'wahoo' && Math.abs(new Date(r.start) - new Date(f.start)) < 120000);
+    if (!w) continue;
+    if (!w.data && f.data) await putRide({ ...w, data:f.data, summary:f.summary });
+    await delRide(f.id);
+  }
+}
 async function importFit(files){
   let ok = 0, bad = [];
   for (const file of files){
@@ -990,7 +1001,7 @@ function spark(f){
   return box;
 }
 function outlook(g, longest){
-  const need = g.km / 22 * .75;   // Stunden für die längste Vorbereitungsfahrt
+  const need = needMinutes(g.km) / 60;   // Stunden für die längste Vorbereitungsfahrt
   const text = 'Vor der Tour solltest du etwa ' + de(Math.round(need*2)/2) + ' Stunden am Stück gefahren sein. ';
   if (!g.date) return [text + 'Trag einen Termin ein, dann schätze ich, ob du in der Zeit liegst.', ''];
   const weeks = (day(g.date) - day(today())) / 6048e5;
@@ -1024,7 +1035,7 @@ async function renderHome(){
   const c = card('Ziel: ' + g.name + ' (' + g.km + ' km)' + (g.date ? ' am ' + day(g.date).toLocaleDateString('de-DE') : ''), o,
     ['Längste Fahrt in 6 Wochen: ' + (longest ? hms(Math.round(longest*3600)) : '–')],
     ['Plan, letzte 4 Wochen: ' + (due.length ? due.filter(e => e.status === 'done').length + ' von ' + due.length + ' Radeinheiten erledigt' : 'noch keine Einheit fällig')],
-    ['Grobe Faustregel, gerechnet mit 22 km/h. ' + (g.date ? 'Der Plan reicht bis zur Tour.' : 'Mit einem Termin verlängert sich der Plan bis zur Tour.'), 'muted']);
+    ['Grobe Faustregel, gerechnet mit gemütlichen 19,5 km/h. ' + (g.date ? 'Der Plan reicht bis zur Tour.' : 'Mit einem Termin verlängert sich der Plan bis zur Tour.'), 'muted']);
   const edit = el('div'), name = el('input'), km = el('input'), date = el('input');
   name.value = g.name; km.type = 'number'; km.value = g.km; km.style.width = '7ch'; date.type = 'date'; date.value = g.date;
   edit.append(name, ' ', km, ' km ', date, button2('Ziel speichern', () => { store.set('goal', JSON.stringify({ name:name.value || g.name, km:Number(km.value) || g.km, date:date.value })); extendPlan(); render(); renderHome(); }, 'alt'));
@@ -1055,7 +1066,7 @@ const WHY = {
   'Aktivierung':'Kurz und spritzig vor der Tour: Die Beine bleiben wach, ohne zu ermüden.',
   'Erholung':'Eine leichtere Einheit, damit sich der Körper an die letzten Wochen anpasst. Bewusst nicht härter fahren.',
   'Grundlage':'Ruhiges Fahren mit Trittfrequenzwechseln trainiert Ausdauer und einen runden Tritt.',
-  'Lange':'Die wichtigste Einheit für dein Ziel: Ausdauer, Fettstoffwechsel und Sitzfleisch. Fahre so locker, dass du in ganzen Sätzen sprechen könntest, und iss und trink unterwegs.'
+  'Lange':'Die wichtigste Einheit für dein Ziel: Ausdauer, Fettstoffwechsel und Sitzfleisch. Fahre so locker, dass du in ganzen Sätzen sprechen könntest, und iss und trink mindestens jede Stunde. Halte den Puls meist unter etwa 135.'
 };
 const why = title => WHY[Object.keys(WHY).find(k => title.startsWith(k))] || '';
 function hint(name){
@@ -1384,24 +1395,37 @@ function initRoutes(){
 // ---------- Plan bis zur Tour ----------
 const PLAN_START = '2026-12-28';
 const OFFSET = { a:1, strength:2, b:3, long:5, yoga:6 };
-const needMinutes = km => Math.round(km / 22 * .75 * 60 / 15) * 15;
+const SPEED = 19.5;   // gemütliches Tourtempo in km/h
+const needMinutes = km => Math.round(km / SPEED * .75 * 60 / 15) * 15;
+// Dauer der langen Ausfahrt je Woche: jede 4. Woche Erholung, Spitze 2 Wochen vor der Tour, danach zurücknehmen
+function longMinutes(g, tour){
+  const q = m => Math.round(m / 15) * 15, peakWeek = Math.max(1, tour - 2), peak = needMinutes(g.km), start = Math.min(90, peak);
+  const recovery = w => w % 4 === 3 && w < peakWeek;
+  const build = []; for (let w = 0; w <= peakWeek; w++) if (!recovery(w)) build.push(w);
+  const out = []; let last = start;
+  for (let w = 0; w <= tour; w++){
+    if (w > peakWeek) out[w] = w === tour ? 0 : q(peak * .45);
+    else if (recovery(w)) out[w] = q(last * .65);
+    else out[w] = last = q(start * (peak / start) ** (build.indexOf(w) / Math.max(1, build.length - 1)));
+  }
+  return out;
+}
 // Ergänzt ab Woche 9: 3 Aufbauwochen, 1 Erholungswoche, vor der Tour 2 Wochen weniger
 function extendPlan(){
   const g = goal();
   // bisher offene Verlängerung verwerfen und neu berechnen
   plan = plan.filter(e => e.week < WEEKS.length || e.status !== 'open' || e.sent);
-  if (!g.date){ savePlan(); return; }
+  if (!g.date){ plan.forEach(e => { if (e.status === 'open' && !e.sent) delete e.long; }); savePlan(); return; }
   const tour = Math.floor(Math.round((day(g.date) - day(PLAN_START)) / 864e5) / 7);
-  const target = needMinutes(g.km), have = new Set(plan.map(e => e.id));
-  let long = 150, nr = 0;
+  const longs = longMinutes(g, tour), have = new Set(plan.map(e => e.id));
+  let nr = 0;
   for (let week = WEEKS.length; week <= tour && week < 80; week++){
     const rest = tour - week, recovery = week % 4 === 3 && rest > 2;
-    if (!recovery && rest > 2) long = Math.min(target, Math.round(long * 1.1 / 15) * 15);
     const hard = [['Sweet Spot 3 × 12 min',3,12,.85,.92,4], ['Schwelle 4 × 8 min',4,8,.95,1.0,4], ['Sweet Spot 2 × 20 min',2,20,.85,.92,5]][nr % 3];
-    const p = recovery || rest === 1 ? { a:['Erholung 3 × 4 min',3,4,.75,.80,3], b:45, long:Math.round(long * .65 / 15) * 15 }
-      : rest === 0 ? { a:['Aktivierung 4 × 2 min',4,2,.90,1.0,3], b:30, long:0 }
-      : rest === 2 ? { a:hard, b:60, long:Math.round(long * .75 / 15) * 15 }
-      : { a:hard, b:60, long };
+    const p = recovery || rest === 1 ? { a:['Erholung 3 × 4 min',3,4,.75,.80,3], b:45, long:longs[week] }
+      : rest === 0 ? { a:['Aktivierung 4 × 2 min',4,2,.90,1.0,3], b:30, long:longs[week] }
+      : rest === 2 ? { a:hard, b:60, long:longs[week] }
+      : { a:hard, b:60, long:longs[week] };
     if (!recovery && rest > 1) nr++;
     Object.entries(OFFSET).forEach(([type, offset]) => {
       const id = 'w' + week + type, date = addDays(PLAN_START, week*7 + offset);
@@ -1409,6 +1433,7 @@ function extendPlan(){
       plan.push({ id, week, type, date, p, place: type === 'long' ? 'draussen' : 'drinnen', status:'open' });
     });
   }
+  plan.forEach(e => { if (e.type === 'long' && e.status === 'open' && !e.sent && longs[e.week]) e.long = longs[e.week]; });
   savePlan();
 }
 const weekOf = e => e.p ? { a:[e.p.a[0], () => intervals(...e.p.a.slice(1))], b:e.p.b, long:e.p.long } : WEEKS[e.week];
@@ -1437,19 +1462,41 @@ function feelRow(e){
 }
 
 // ---------- Grafiken der Startseite ----------
+// Zwei Bilder zum Ziel: Straße am See und Etappenring; der grüne Punkt zeigt den Trainingsfortschritt
 function goalArt(g, longest){
-  const box = el('div', null, 'spark'), need = needMinutes(g.km) / 60, share = Math.min(1, longest / need);
-  // Punkt auf der Bergstraße (Bézierkurve) entsprechend dem Fortschritt
-  const P = [[8,88],[55,92],[30,40],[88,24]], t = share;
-  const at2 = k => (1-t)**3*P[0][k] + 3*(1-t)**2*t*P[1][k] + 3*(1-t)*t*t*P[2][k] + t**3*P[3][k];
+  const share = Math.min(1, longest / (needMinutes(g.km) / 60)), pct = Math.round(share * 100) + ' %';
   const weeks = g.date ? Math.max(0, Math.ceil((day(g.date) - day(today())) / 6048e5)) : null;
-  box.innerHTML = '<div><span class="num">' + Math.round(share*100) + ' %</span></div><svg viewBox="0 0 100 100">' +
-    '<path d="M0 100L34 46L50 66L76 22L100 62V100Z" fill="#c9b48d"/><path d="M68 36L76 22L84 36L78 33L74 38Z" fill="#fffaf1"/>' +
-    '<path d="M8 88C55 92 30 40 88 24" fill="none" stroke="#6f6552" stroke-width="3" stroke-dasharray="5 4"/>' +
-    '<path d="M88 24V6" stroke="#2d2a22" stroke-width="2"/><path d="M88 6L72 10L88 15Z" fill="#ef4444"/>' +
-    '<circle cx="' + at2(0).toFixed(1) + '" cy="' + at2(1).toFixed(1) + '" r="6" fill="#2f8a4a" stroke="#fff" stroke-width="2"/></svg>' +
-    '<div class="muted" style="font-size:12px">der nötigen Fahrtdauer<br>' + (weeks === null ? 'Termin fehlt noch' : 'noch ' + weeks + ' Wochen') + '</div>';
-  return box;
+  const box = (svg, text) => { const b = el('div', null, 'spark'); b.innerHTML = svg + '<div class="muted" style="font-size:12px;text-align:center">' + text + '</div>'; return b; };
+  const flag = (x, top, bottom) => '<path d="M' + x + ' ' + bottom + 'V' + top + '" stroke="#2d2a22" stroke-width="2"/><path d="M' + x + ' ' + top + 'l20 6l-20 7z" fill="#c0392b"/>';
+  const dot = (x, y, r) => '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="#2f8a4a" stroke="#fff" stroke-width="2"/>';
+
+  const way = 'M63 196C66 170 160 174 150 154C142 140 104 138 104 127';
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', way);
+  const at2 = path.getPointAtLength(path.getTotalLength() * share);
+  const road = '<svg viewBox="0 20 200 180" role="img" aria-label="Straße am See, ' + pct + ' geschafft"><circle cx="150" cy="48" r="18" fill="#efb45a"/>' +
+    '<path d="M0 82Q40 62 80 78T160 70T200 78V92H0Z" fill="#d8c8a6"/><rect y="92" width="200" height="34" fill="#b9d8d6"/>' +
+    '<path d="M112 106h24M46 116h30M150 118h26" stroke="#fffaf1" stroke-width="2" stroke-linecap="round"/><rect y="126" width="200" height="74" fill="#dfe3c0"/>' +
+    '<path d="M30 200C40 170 160 172 140 150C128 138 96 140 100 126H108C108 136 150 134 164 150C190 180 90 182 96 200Z" fill="#8f8674"/>' +
+    '<path d="' + way + '" fill="none" stroke="#fffaf1" stroke-width="2" stroke-dasharray="6 5"/>' +
+    flag(104, 98, 126) + dot(at2.x, at2.y, 8 - 4 * share) + '</svg>';
+
+  const spot = k => [100 + 62 * Math.sin(k * 2 * Math.PI), 100 - 62 * Math.cos(k * 2 * Math.PI)];
+  const lake = /garda/i.test(g.name);
+  const towns = ['Malcesine', 'Bardolino', 'Peschiera', 'Salò', 'Limone'].map((name, i) => {
+    const [x, y] = spot((i+1) / 6), side = x > 101 ? 'start' : x < 99 ? 'end' : 'middle';
+    const tx = x > 101 ? x + 2 : x < 99 ? x - 2 : x, ty = i === 2 ? y + 22 : y < 100 ? y - 9 : y + 18;
+    return '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="4" fill="#fffaf1" stroke="#6f6552" stroke-width="2"/>' +
+      (lake ? '<text x="' + tx.toFixed(1) + '" y="' + ty.toFixed(1) + '" text-anchor="' + side + '">' + name + '</text>' : '');
+  }).join('');
+  const [px, py] = spot(share);
+  const ring = '<svg viewBox="-22 6 244 188" role="img" aria-label="Etappenring, ' + pct + ' geschafft"><circle cx="100" cy="100" r="62" fill="none" stroke="#e2d3b5" stroke-width="12"/>' +
+    (share ? '<circle cx="100" cy="100" r="62" fill="none" stroke="#1f7a6d" stroke-width="12" pathLength="100" stroke-dasharray="' + (share*100).toFixed(1) + ' 100" transform="rotate(-90 100 100)"/>' : '') +
+    '<g font-size="14" fill="#6f6552">' + towns + '</g>' + flag(100, 12, 38) + dot(px, py, 8) +
+    '<text x="100" y="109" text-anchor="middle" font-size="26" font-weight="700" fill="#2d2a22">' + pct + '</text></svg>';
+
+  const both = el('div', null, 'goalart');
+  both.append(box(road, weeks === null ? 'Termin fehlt noch' : 'noch ' + weeks + ' Wochen'), box(ring, 'der nötigen Fahrtdauer'));
+  return both;
 }
 const ICONS = {
   ride:'<g fill="none" stroke="#1f7a6d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="22" cy="68" r="18"/><circle cx="78" cy="68" r="18"/><path d="M22 68L38 40H68L50 68H22M50 68L34 32M68 40L78 68M68 40L64 30H73Q79 32 74 37M28 32H40"/></g>',
@@ -1535,9 +1582,9 @@ async function init(){
   $('bWahoo').onclick = login;
   loadPlan(); extendPlan(); render();
   $('bSync').onclick = async () => { const b = $('bSync'); b.disabled = true; $('histMsg').textContent = 'Lade …';
-    try { await syncWahoo(); await renderHistory(); } catch(e){ log(e.message); $('histMsg').textContent = e.message; } b.disabled = false; };
+    try { await syncWahoo(); await dedupe(); await renderHistory(); } catch(e){ log(e.message); $('histMsg').textContent = e.message; } b.disabled = false; };
   $('fitFile').onchange = async ev => { await importFit([...ev.target.files]); ev.target.value = ''; };
-  try { await migrate(); await renderHistory(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }
+  try { await migrate(); await dedupe(); await renderHistory(); if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); }
   catch(e){ log('Historie nicht verfügbar: ' + e.message); }
   await renderHome();
   initRoutes();
