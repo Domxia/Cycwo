@@ -45,11 +45,11 @@
   #log{font:12px monospace;background:#fffdf8;border:1px solid #e2d3b5;padding:8px;height:140px;overflow:auto;white-space:pre-wrap;user-select:text}
   [hidden]{display:none!important}
   #lost{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#b45309;color:#fff;border-radius:10px;padding:12px;text-align:center}
-  .goalart{cursor:pointer;flex:0 0 auto} .goalart .spark{width:210px;height:200px}
+  .goalart{cursor:pointer;flex:0 0 auto} .goalart .spark{width:190px;height:200px}
   .plot{display:grid;grid-template-columns:4.5em minmax(0,1fr);margin:10px 14px 0 0;font-size:.75rem;color:#6f6552}
-  .plot svg{width:100%;height:130px;display:block;overflow:visible} .ylab,.xlab{position:relative}
+  .tchart{padding:8px 12px;margin:6px 0} .tchart .plot{margin-top:6px} .plot svg{width:100%;height:90px;display:block;overflow:visible} .ylab,.xlab{position:relative}
   .ylab span{position:absolute;right:6px;transform:translateY(-50%)} .xlab{grid-column:2;height:1.5em} .xlab span{position:absolute;white-space:nowrap;top:3px;transform:translateX(-50%)} .axis{font-size:.75rem;text-align:center}
-  .plot .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:160px} .axisbar{margin:8px 0} .axisbar button{padding:6px 14px}
+  .plot .area{position:relative;touch-action:pan-y;cursor:crosshair} .profileplot svg{height:120px} .axisbar{margin:8px 0} .axisbar button{padding:6px 14px}
   .cursor{position:absolute;top:0;bottom:0;width:2px;background:#2d2a22;pointer-events:none}
   .tip{position:absolute;top:0;background:#fffdf8;border:1px solid #d9c9a8;border-radius:8px;padding:6px 10px;margin:0 8px;color:#2d2a22;white-space:nowrap;pointer-events:none;z-index:2}
   #map{isolation:isolate}
@@ -291,7 +291,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.26 · 31.12.2026, 21:40 Uhr';
+const VERSION = '0.27 · 31.12.2026, 21:55 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -984,7 +984,7 @@ function activities(rides){
   const byDay = {}, add = (k, a) => (byDay[k] = byDay[k] || []).push(a);
   rides.forEach(r => add(iso(new Date(r.start)), { kind:'ride', ride:r }));
   plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength'))
-    .forEach(e => add(e.doneAt || e.date, { kind:e.type, title:definition(e).title }));
+    .forEach(e => add(e.doneAt || e.date, { kind:e.type, title:definition(e).title, session:e }));
   return byDay;
 }
 function rideCard(r){
@@ -992,6 +992,26 @@ function rideCard(r){
   c.append(el('b', dateText(r.start) + ' · ' + r.name), el('span', '  ' + ({app:'drinnen', wahoo:'Wahoo', file:'Datei'})[r.source], 'muted'));
   c.append(el('div', [hms(s.dur), s.dist !== null && de(s.dist) + ' km', s.pAvg !== null && 'Ø ' + s.pAvg + ' W', s.hAvg !== null && 'Ø Puls ' + s.hAvg, s.load !== null && 'Belastung ' + s.load].filter(Boolean).join(' · '), 'muted'));
   c.onclick = () => showRide(r.id); return c;
+}
+function sessionCard(a){ const c = el('div', KINDS[a.kind] + ': ' + a.title, 'card click'); c.onclick = () => showSession(a.session); return c; }
+// Auswertung einer Kraft- oder Yogaeinheit
+function showSession(e){
+  const box = $('rideDetail'), date = e.doneAt || e.date, list = SESSIONS[e.type];
+  $('histList').hidden = true; box.hidden = false; box.textContent = '';
+  box.append(el('h2', definition(e).title), el('div', day(date).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'long', year:'numeric' }), 'muted'));
+  const done = plan.filter(x => x.status === 'done' && x.type === e.type).map(x => x.doneAt || x.date);
+  const grid = el('div', null, 'grid');
+  [['Dauer', e.took ? hms(e.took) : '–'], ['Übungen', list.length], ['Runden', 2],
+   ['Diesen Monat', done.filter(d => d.slice(0,7) === date.slice(0,7)).length + ' ×'], ['Dieses Jahr', done.filter(d => d.slice(0,4) === date.slice(0,4)).length + ' ×']]
+    .forEach(([k, v]) => { const b = el('div', k, 'box'); b.append(el('div', String(v), 'mid')); grid.append(b); });
+  box.append(grid);
+  if (!e.took) box.append(el('div', 'Die Dauer wird erfasst, wenn du die Einheit über „Anleitung“ bis zum Ende durchgehst.', 'muted'));
+  const main = [...new Set(list.flatMap(x => x.main))], help = [...new Set(list.flatMap(x => x.help))].filter(m => !main.includes(m));
+  const muscles = el('div', null, 'card'); muscles.append(el('b', 'Trainierte Muskeln')); const pic = el('div'); pic.innerHTML = body(main, help); pic.style.textAlign = 'center'; muscles.append(pic);
+  const what = el('div', null, 'card'); what.append(el('b', 'Übungen dieser Einheit'));
+  list.forEach(x => what.append(el('div', x.name + ' · ' + (x.sec ? x.sec + ' s' : x.reps + ' ×') + (x.sides ? ' je Seite' : ''))));
+  box.append(muscles, what);
+  window.scrollTo(0, 0);
 }
 function renderCalendar(rides){
   const box = $('calendar'); box.textContent = '';
@@ -1031,7 +1051,7 @@ function renderCalendar(rides){
     months.append(month);
     if (calDay && calDay.startsWith(calYear + '-' + pad(m+1)) && byDay[calDay]){
       const info = el('div', null, 'daybox card'); info.append(el('b', day(calDay).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'long' })));
-      byDay[calDay].forEach(a => info.append(a.ride ? rideCard(a.ride) : el('div', KINDS[a.kind] + ': ' + a.title, 'card')));
+      byDay[calDay].forEach(a => info.append(a.ride ? rideCard(a.ride) : sessionCard(a)));
       months.append(info);
     }
   }
@@ -1101,7 +1121,8 @@ function linkCharts(box, d, series, prof, axis){
     const share = axis.x[i] / axis.max, v = series[c.dataset.key][i], cursor = c.querySelector('.cursor'), tip = c.querySelector('.tip');
     cursor.hidden = tip.hidden = false; cursor.style.left = share * 100 + '%';
     tip.style.left = share < .75 ? share * 100 + '%' : ''; tip.style.right = share < .75 ? '' : (1 - share) * 100 + '%';
-    tip.textContent = (axis.km ? axis.x[i].toLocaleString('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' km' : clock(d.s[i])) + ' · ' + (v === null || v === undefined ? '–' : Math.round(v).toLocaleString('de-DE'));
+    const value = el('b', v === null || v === undefined ? '–' : Math.round(v).toLocaleString('de-DE') + ' ' + c.dataset.unit);
+    tip.textContent = (axis.km ? axis.x[i].toLocaleString('de-DE', { minimumFractionDigits:1, maximumFractionDigits:1 }) + ' km' : clock(d.s[i])) + ' · '; tip.append(value);
   });
   cards.forEach(c => {
     const area = c.querySelector('.area');
@@ -1140,11 +1161,11 @@ function chart(title, axis, y, color, unit, key){
     xlab += '<span style="left:' + share * 100 + '%">' + label + '</span>';
   }
   const line = pts.map(([a,b]) => px(a).toFixed(1) + ',' + py(b).toFixed(1)).join(' ');
-  return '<div class="card tchart" data-key="' + key + '">' + title + ' <span class="muted">(' + unit + ') · max. ' + Math.round(max).toLocaleString('de-DE') + '</span>' +
+  return '<div class="card tchart" data-key="' + key + '" data-unit="' + unit + '">' + title + ' <span class="muted">(' + unit + ') · max. ' + Math.round(max).toLocaleString('de-DE') + '</span>' +
     '<div class="plot"><div class="ylab">' + ylab + '</div><div class="area"><svg viewBox="0 0 1000 100" preserveAspectRatio="none">' +
     '<g stroke="#e2d3b5" stroke-width="1" fill="none" vector-effect="non-scaling-stroke">' + grid.replace(/<path /g, '<path vector-effect="non-scaling-stroke" ') + '</g>' +
     '<polyline points="' + line + '" fill="none" stroke="' + color + '" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg><div class="cursor" hidden></div><div class="tip" hidden></div></div>' +
-    '<div class="xlab">' + xlab + '</div></div><div class="muted axis">' + (axis.km ? 'Strecke' : 'Zeit seit Start (h:mm)') + '</div></div>';
+    '<div class="xlab">' + xlab + '</div></div></div>';
 }
 function speeds(d){
   let j = 0;
@@ -1348,11 +1369,12 @@ async function renderHome(){
   } else card('Als Nächstes', ['Keine offene Einheit.']).append(button2('Zum Plan', () => tab('plan'), ''));
 
   const acts = rides.map(r => ({ when:r.start, text:r.name + ' · ' + hms(r.summary.dur) + (r.summary.dist !== null ? ' · ' + de(r.summary.dist) + ' km' : ''), id:r.id }))
-    .concat(plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength')).map(e => ({ when:day(e.doneAt || e.date).toISOString(), text:definition(e).title })))
+    .concat(plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength')).map(e => ({ when:day(e.doneAt || e.date).toISOString(), text:definition(e).title, session:e })))
     .sort((a,b) => b.when.localeCompare(a.when)).slice(0, 3);
   const last = card('Letzte Aktivitäten');
   if (!acts.length) last.append(el('div', 'Noch nichts erfasst.', 'muted'));
-  acts.forEach(a => { const row = el('div', dateText(a.when) + ' · ' + a.text, 'row'); if (a.id) row.onclick = () => { tab('hist'); showRide(a.id); }; last.append(row); });
+  acts.forEach(a => { const row = el('div', dateText(a.when) + ' · ' + a.text, 'row'); if (a.id) row.onclick = () => { tab('hist'); showRide(a.id); };
+    if (a.session) row.onclick = () => { tab('hist'); showSession(a.session); }; last.append(row); });
 }
 
 
@@ -1491,7 +1513,7 @@ function startExercises(e){
   if (run && run.running){ alert('Es läuft gerade ein Radtraining.'); return; }
   const steps = [];
   for (let round = 1; round <= 2; round++) SESSIONS[e.type].forEach(x => (x.sides ? ['links','rechts'] : ['']).forEach(side => steps.push({ x, side, round })));
-  ex = { e, steps, i:0 }; try { audio = audio || new AudioContext(); } catch(err){}
+  ex = { e, steps, i:0, t0:Date.now() }; try { audio = audio || new AudioContext(); } catch(err){}
   lockScreen(); tab('ex'); showExercise();
 }
 function stopClock(){ clearInterval(exTimer); exTimer = null; }
@@ -1505,7 +1527,7 @@ function showExercise(){
   const last = ex.i === ex.steps.length - 1;
   const next = () => {
     if (!last){ ex.i++; showExercise(); return; }
-    ex.e.status = 'done'; ex.e.doneAt = today(); savePlan(); endExercises(); render();
+    ex.e.status = 'done'; ex.e.doneAt = today(); ex.e.took = Math.round((Date.now() - ex.t0) / 1000); savePlan(); endExercises(); render();
   };
   if (x.sec) box.append(button2('▶ Timer starten', ev => {
     ev.target.disabled = true; const end = Date.now() + x.sec * 1000;
