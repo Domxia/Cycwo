@@ -26,7 +26,7 @@
   .stage .clock{position:absolute;right:18px;top:8px;text-align:right} .clock b{display:block;font-size:2.6rem;line-height:1.15;font-variant-numeric:tabular-nums} .clock small{color:#6f6552}
   .stage .overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:128px;height:128px;border-radius:50%;background:rgba(31,122,109,.55);color:#fff;font-size:3.2rem;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .stage .breath{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:1.5rem;font-weight:700;color:#5d4696;pointer-events:none}
-  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
+  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .devlink{display:inline;width:auto;min-height:0;margin:0;padding:2px 1px;border:0;border-radius:0;background:none;box-shadow:none;color:#1f7a6d;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px} .devlink.ok{color:#2f8a4a;text-decoration:none} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
   #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
@@ -164,6 +164,7 @@
     <div id="routeMap"></div>
     <div id="map3d" hidden></div>
     <div id="world" hidden></div>
+      <div id="scenery" hidden><button id="sc-garda">Gardasee</button> <button id="sc-hills">Hügelland</button></div>
     <svg id="profile" viewBox="0 0 1000 100" preserveAspectRatio="none"></svg>
     <div class="grid small"><div class="box">Leistung (W)<div class="val" id="rPower">–</div></div><div class="box">Tempo (km/h)<div class="val" id="rSpeed">–</div></div><div class="box">Steigung<div class="val" id="rGrade">–</div></div><div class="box">Puls<div class="val" id="rHr">–</div></div><div class="box">Trittfrequenz<div class="val" id="rCad">–</div></div><div class="box">km gefahren<div class="val" id="rDone">–</div></div><div class="box">km übrig<div class="val" id="rLeft">–</div></div><div class="box">Zeit<div class="val" id="rTime">–</div></div></div>
     <button id="rGo" class="big on">Start</button>
@@ -286,7 +287,7 @@ async function setupTrainer(server){
     if (d.cadence !== undefined) show('cadence', Math.round(d.cadence)); });
   control = await listen(s, 0x2AD9, v => { if (v.getUint8(0) === 0x80 && v.getUint8(2) !== 1) log('KICKR lehnt Befehl ' + v.getUint8(1) + ' ab, Code ' + v.getUint8(2)); });
   await send([0x00]); await send([0x07]);
-  $('bTrainer').className = 'on'; $('bTrainer').textContent = 'KICKR verbunden';
+  $('bTrainer').className = 'on'; $('bTrainer').textContent = 'KICKR verbunden'; showIntro();
   // Widerstand wieder passend zum laufenden Training setzen
   if (run && run.samples.length) applyLoad();
   else if (rr && rr.t){ if (rr.running) sendRoute(); else sendErg(50); }
@@ -294,7 +295,7 @@ async function setupTrainer(server){
 $('bTrainer').onclick = async () => {
   try {
     await connect('trainer', 'KICKR', { filters:[{ namePrefix:'KICKR' }, { services:[0x1826] }], optionalServices:[0x1826] }, setupTrainer,
-      () => { control = null; show('power', null); show('cadence', null); $('bTrainer').className = ''; $('bTrainer').textContent = 'KICKR verbinden'; });
+      () => { control = null; show('power', null); show('cadence', null); $('bTrainer').className = ''; $('bTrainer').textContent = 'KICKR verbinden'; showIntro(); });
   } catch(e){ log(e.message); }
 };
 $('bHr').onclick = async () => {
@@ -302,13 +303,13 @@ $('bHr').onclick = async () => {
     await connect('hr', 'Pulsgurt', { filters:[{ services:[0x180D] }] }, async server => {
       const s = await server.getPrimaryService(0x180D);
       await listen(s, 0x2A37, v => show('hr', parseHr(v)));
-      $('bHr').className = 'on'; $('bHr').textContent = 'Pulsgurt verbunden';
-    }, () => { show('hr', null); $('bHr').className = ''; $('bHr').textContent = 'Pulsgurt verbinden'; });
+      $('bHr').className = 'on'; $('bHr').textContent = 'Pulsgurt verbunden'; showIntro();
+    }, () => { show('hr', null); $('bHr').className = ''; $('bHr').textContent = 'Pulsgurt verbinden'; showIntro(); });
   } catch(e){ log(e.message); }
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.38 · 01.01.2027, 00:10 Uhr';
+const VERSION = '0.40 · 01.01.2027, 01:30 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -528,7 +529,10 @@ function showIntro(){
   box.textContent = '';
   box.append(el('b', 'Dein Radtraining heute'));
   const text = why(run.title); if (text) box.append(el('p', text));
-  box.append(el('div', [rideTime(run), 'Trinkflasche und Ventilator bereitstellen, KICKR und Pulsgurt verbinden.'].filter(Boolean).join(' · '), 'muted'));
+  const info = el('div', [rideTime(run), 'Trinkflasche und Ventilator bereitstellen, '].filter(Boolean).join(' · '), 'muted');
+  const link = (id, name) => { const on = $(id).className === 'on', b = button(on ? name + ' ✓' : name, () => $(id).onclick()); b.className = 'devlink' + (on ? ' ok' : ''); return b; };
+  info.append(link('bTrainer', 'KICKR'), ' und ', link('bHr', 'Pulsgurt'), ' verbinden (antippen).');
+  box.append(info);
 }
 const mmss = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ':' + pad(s % 60); };
 const stepWatts = st => st[4] !== undefined ? st[4] : Math.round((st[2] + st[3]) / 2 * ftp());
@@ -1929,6 +1933,7 @@ function initRoutes(){
   $('routeFile').onchange = async ev => { try { await importRoute([...ev.target.files]); } catch(e){ $('routeMsg').textContent = e.message; } ev.target.value = ''; };
   $('rGo').onclick = toggleRoute;
   ['2d','sat','map','world'].forEach(v => $('view-' + v).onclick = () => setView(v));
+  ['garda','hills'].forEach(k => $('sc-' + k).onclick = () => { store.set('scenery', k); setView('world'); });
   $('rEnd').onclick = () => { if (!rr.t || confirm('Fahrt beenden?')) finishRoute(); };
   $('rSim').onclick = () => setMode('sim'); $('rErg').onclick = () => setMode('erg');
   const change = d => { if (rr.w){ return; } rr.watts = Math.max(50, Math.min(400, rr.watts + d)); drawRoute(); if (rr.running) sendRoute(); };
@@ -2103,7 +2108,9 @@ async function setView(view){
   ['2d','sat','map','world'].forEach(v => $('view-' + v).className = v === view ? 'on' : 'alt');
   remove3d(); removeWorld();
   const flat = view === '2d';
-  $('world').hidden = view !== 'world';
+  $('world').hidden = view !== 'world'; $('scenery').hidden = view !== 'world';
+  const garda = store.get('scenery') !== 'hills';
+  $('sc-garda').className = garda ? 'on' : 'alt'; $('sc-hills').className = garda ? 'alt' : 'on';
   $('map3d').hidden = flat || view === 'world'; $('routeMap').hidden = !flat || !window.L;
   if (flat){ if (rmap) setTimeout(() => { rmap.invalidateSize(); if (rr) { const p = at(rr.route, rr.m); rmap.panTo([p[0], p[1]], { animate:false }); } }, 50); return; }
   if (view === 'world'){
@@ -2156,7 +2163,7 @@ async function showWorld(){
     try { threeLib = await import(THREE_URL); } catch(e){ throw new Error('3D-Bibliothek nicht geladen (Internet?)'); }
   }
   if (!rr || run !== worldRun) return;
-  const T = threeLib, route = rr.route, box = $('world');
+  const T = threeLib, route = rr.route, box = $('world'), garda = store.get('scenery') !== 'hills';
   const lat0 = route.pts[0][0], lon0 = route.pts[0][1], kx = 111320 * Math.cos(lat0 * Math.PI / 180);
   const xz = p => [(p[1] - lon0) * kx, -(p[0] - lat0) * 110540];
   // Strecke alle 8 m abtasten, GPS-Höhen glätten
@@ -2176,7 +2183,7 @@ async function showWorld(){
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   box.textContent = ''; box.append(renderer.domElement);
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(62, 2, 1, 2500);
-  scene.background = new T.Color('#bfe0f5'); scene.fog = new T.Fog('#d8e8ee', 220, 640);
+  scene.background = new T.Color(garda ? '#a9d4f4' : '#bfe0f5'); scene.fog = new T.Fog(garda ? '#cfe2ee' : '#d8e8ee', garda ? 320 : 220, garda ? 900 : 640);
   scene.add(new T.HemisphereLight('#fff6e0', '#6b7a4f', 1.9));
   const sun = new T.DirectionalLight('#fff0cc', 1.6); sun.position.set(120, 200, 60); scene.add(sun);
   const mat = c => new T.MeshLambertMaterial({ color:c, flatShading:true });
@@ -2192,6 +2199,23 @@ async function showWorld(){
     const tiles = new Map(), near = [];
     path.forEach((p, i) => { if (Math.abs(p.x - cx) > SIZE/2 + 130 || Math.abs(p.z - cz) > SIZE/2 + 130) return; near.push(i);
       const k = Math.floor(p.x / 60) + ',' + Math.floor(p.z / 60); if (!tiles.has(k)) tiles.set(k, []); tiles.get(k).push(p); });
+    // Gardasee: See rechts der Fahrtrichtung, Berge links (im Uhrzeigersinn ab Riva)
+    const at0 = Math.round(m / STEP), from = Math.max(0, at0 - 180), to = Math.min(count - 2, at0 + 180);
+    function shore(x, z){
+      let best = Infinity, k = from;
+      for (let n = from; n <= to; n += 3){ const p = path[n], q = (p.x-x)**2 + (p.z-z)**2; if (q < best){ best = q; k = n; } }
+      const p = path[k], a = path[Math.max(0, k-3)], b = path[Math.min(count-1, k+3)];
+      return { left:(x - p.x) * -(b.z - a.z) + (z - p.z) * (b.x - a.x) < 0, road:p.y, q:Math.sqrt(best) };
+    }
+    function lakeside(x, z, d, lowRoad){
+      const s = shore(x, z), road = s.road;
+      if (!s.left){
+        const run = Math.max(18, (road - water) * 1.4), t = Math.min(1, (d - 24) / run);
+        return { d, y:road - .7 + t * (water - 4 - road), lake:road - .7 + t * (water - 4 - road) < water + .5, side:1 };
+      }
+      const t = Math.min(1, (d - 26) / 70), wall = 18 + noise(x / 150, z / 150) * 75;
+      return { d, y:road - .7 + Math.max(0, t) * wall + Math.max(0, t) * (noise(x / 38, z / 38) * 16 - 6) + Math.min(60, Math.max(0, d - 120) * .25), lake:false, side:-1, rise:Math.max(0, t) * wall };
+    }
     function land(x, z){
       let d = Infinity, road = me.y, lowRoad = Infinity;
       const tx = Math.floor(x / 60), tz = Math.floor(z / 60);
@@ -2199,6 +2223,7 @@ async function showWorld(){
         const q = Math.hypot(p.x - x, p.z - z); if (q < d){ d = q; road = p.y; } if (q < 24) lowRoad = Math.min(lowRoad, p.y); });
       if (d === Infinity){ let best = Infinity; for (let n = 0; n < near.length; n += 12){ const p = path[near[n]], q = (p.x-x)**2 + (p.z-z)**2; if (q < best){ best = q; road = p.y; } } d = Math.max(120, Math.sqrt(best)); }
       if (d < 24) return { d, y:lowRoad - .7, lake:false };
+      if (garda) return lakeside(x, z, d, lowRoad);
       const far = Math.min(1, (d - 24) / 200);
       const lake = loop && road < lowest + 60 && d > 34 && inside(x, z);
       if (lake) return { d, y:water - 3, lake };
@@ -2209,13 +2234,16 @@ async function showWorld(){
     for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++){ const x = cx - SIZE/2 + i*CELL, z = cz - SIZE/2 + j*CELL; grid.push({ x, z, ...land(x, z) }); }
     const tri = (a, b, d) => {
       const y = (a.y + b.y + d.y) / 3, shade = rnd(Math.round(a.x + b.x + d.x), Math.round(a.z + b.z + d.z), 2) * .07;
-      c.set(y < water + 1 ? '#d9c79c' : y - me.y > 34 ? '#a99f86' : y - me.y > 16 ? '#7f9a55' : '#9dbb63').offsetHSL(0, 0, shade - .03);
+      const steep = Math.max(a.y, b.y, d.y) - Math.min(a.y, b.y, d.y);
+      if (garda) c.set(y < water + 1.5 ? '#d8cba8' : steep > 9 || y - me.y > 48 ? (rnd(Math.round(y), Math.round(a.x), 9) > .5 ? '#b9b0a0' : '#a89e8c') : y - me.y > 14 ? '#6f8a55' : '#93ae5e').offsetHSL(0, 0, shade - .03);
+      else c.set(y < water + 1 ? '#d9c79c' : y - me.y > 34 ? '#a99f86' : y - me.y > 16 ? '#7f9a55' : '#9dbb63').offsetHSL(0, 0, shade - .03);
       [a, b, d].forEach(v => { pos.push(v.x, v.y, v.z); col.push(c.r, c.g, c.b); });
     };
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){ const a = grid[j*(N+1)+i], b = grid[j*(N+1)+i+1], d = grid[(j+1)*(N+1)+i], e = grid[(j+1)*(N+1)+i+1]; tri(a, d, b); tri(b, d, e); }
     const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new T.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     ground.add(new T.Mesh(geo, new T.MeshLambertMaterial({ vertexColors:true, flatShading:true })));
-    if (loop) ground.add(mesh(new T.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI/2), mat('#4f9fbe'), cx, water, cz));
+    if (garda) ground.add(mesh(new T.PlaneGeometry(3200, 3200).rotateX(-Math.PI/2), mat('#2f86b5'), cx, water, cz));
+    else if (loop) ground.add(mesh(new T.PlaneGeometry(SIZE, SIZE).rotateX(-Math.PI/2), mat('#4f9fbe'), cx, water, cz));
     // Straße mit Randstreifen und Mittellinie
     const strip = (from, to, color, lift, dashed) => {
       const v = [];
@@ -2229,6 +2257,7 @@ async function showWorld(){
       ground.add(new T.Mesh(g, new T.MeshBasicMaterial({ color, side:T.DoubleSide })));
     };
     strip(-4.2, 4.2, '#c9bda0', -.05); strip(-3.4, 3.4, '#6e6a62', 0); strip(-.12, .12, '#fffaf1', .04, true);
+    if (garda) gardaDetails(near, land, me, cx, cz); else {
     // Bäume und Häuser
     const trees = [], homes = [], G = 17;
     for (let gx = Math.floor((cx - SIZE/2) / G); gx < (cx + SIZE/2) / G; gx++) for (let gz = Math.floor((cz - SIZE/2) / G); gz < (cz + SIZE/2) / G; gz++){
@@ -2251,6 +2280,7 @@ async function showWorld(){
       house.add(mesh(new T.BoxGeometry(8, 5, 6), mat(['#f2e2c4','#e9b98f','#f4d27a','#e7d9d0'][Math.floor(h.r * 4)]), 0, 2.5, 0));
       const roof = mesh(new T.ConeGeometry(6, 3.2, 4), mat('#b5533c'), 0, 6.6, 0); roof.rotation.y = Math.PI/4; house.add(roof); ground.add(house);
     });
+    }
     // Start- und Zielbogen
     [[0, '#2f8a4a'], [route.length, '#c0392b']].forEach(([at_, color]) => {
       const p = sample(at_), q = sample(at_ ? at_ - STEP : STEP); if (Math.abs(p.x - cx) > SIZE/2 || Math.abs(p.z - cz) > SIZE/2) return;
@@ -2259,6 +2289,58 @@ async function showWorld(){
       ground.add(arch);
     });
     world.center = { x:me.x, z:me.z };
+  }
+
+  // Zypressen, Olivenbäume, Oleander, bunte Häuser, Ufermauer und Segelboote
+  function instances(geom, color, list){
+    const inst = new T.InstancedMesh(geom, mat(color), list.length), o = new T.Object3D();
+    list.forEach((t, i) => { o.position.set(t.x, t.y, t.z); o.rotation.set(0, t.a || 0, 0); o.scale.setScalar(t.s || 1); o.updateMatrix(); inst.setMatrixAt(i, o.matrix); });
+    inst.frustumCulled = false; ground.add(inst);
+  }
+  function gardaDetails(near, land, me, cx, cz){
+    const cyp = [], olive = [], bush = [], homes = [], wall = [], boats = [], G = 13;
+    for (let gx = Math.floor((cx - SIZE/2) / G); gx < (cx + SIZE/2) / G; gx++) for (let gz = Math.floor((cz - SIZE/2) / G); gz < (cz + SIZE/2) / G; gz++){
+      const x = (gx + rnd(gx, gz, 3)) * G, z = (gz + rnd(gx, gz, 4)) * G, pick = rnd(gx, gz, 5);
+      if (pick > .42 || Math.hypot(x - me.x, z - me.z) > 560) continue;
+      const l = land(x, z); if (l.lake || l.d < 8 || l.y < water + 1) continue;
+      const t = { x, y:l.y, z, s:.75 + rnd(gx, gz, 7) * .6, a:rnd(gx, gz, 6) * 6.3 };
+      const village = noise(x / 240 + 7, z / 240) > .6;
+      if (village && l.d > 11 && l.d < 46 && pick < .12) homes.push({ ...t, k:Math.floor(rnd(gx, gz, 9) * 5) });
+      else if ((l.rise || 0) > 30 && pick > .12) continue;   // oben nackter Fels
+      else if (rnd(gx, gz, 8) < .28) cyp.push(t);
+      else if (l.d < 16 && pick < .1) bush.push(t);
+      else if (noise(x / 90, z / 90) > .4) olive.push(t);
+    }
+    const up = (list, h) => list.map(t => ({ ...t, y:t.y + h * t.s }));
+    instances(new T.ConeGeometry(1.25, 11, 7), '#2f5538', up(cyp, 5.5));
+    instances(new T.CylinderGeometry(.3, .55, 2, 5), '#7a6248', up(olive, 1));
+    instances(new T.IcosahedronGeometry(2.3, 0), '#8ea27a', up(olive, 3.2));
+    instances(new T.IcosahedronGeometry(.9, 0), '#d9628c', up(bush, .7));
+    ['#f3d9a4','#e8906b','#f6c15b','#d97757','#f4ead8'].forEach((color, k) => instances(new T.BoxGeometry(7, 7, 6), color, up(homes.filter(h => h.k === k), 3.5)));
+    instances(new T.ConeGeometry(5.6, 2.6, 4).rotateY(Math.PI/4), '#b9573a', up(homes, 8.3));
+    instances(new T.BoxGeometry(1, 2.2, .25), '#5b7f8c', homes.map(h => ({ x:h.x + Math.sin(h.a) * 3.05, y:h.y + 1.1, z:h.z + Math.cos(h.a) * 3.05, a:h.a, s:1 })));
+    // Ufermauer am rechten Straßenrand
+    near.forEach(n => { if (n + 1 >= count) return; const a = path[n], b = path[n+1], dx = b.x - a.x, dz = b.z - a.z, len = Math.hypot(dx, dz) || 1;
+      wall.push({ x:a.x - dz / len * 5.2, y:a.y + .25, z:a.z + dx / len * 5.2, a:Math.atan2(dx, dz) }); });
+    instances(new T.BoxGeometry(.5, .9, 4.2), '#ded6c4', wall);
+    const B = 190;
+    for (let gx = Math.floor((cx - 700) / B); gx < (cx + 700) / B; gx++) for (let gz = Math.floor((cz - 700) / B); gz < (cz + 700) / B; gz++){
+      const x = (gx + rnd(gx, gz, 11)) * B, z = (gz + rnd(gx, gz, 12)) * B, l = land(x, z);
+      if (l.lake && l.d > 60 && rnd(gx, gz, 13) < .7) boats.push({ x, y:water, z, a:rnd(gx, gz, 14) * 6.3, s:1 + rnd(gx, gz, 15) });
+    }
+    instances(new T.BoxGeometry(1.6, .8, 5), '#fffaf1', boats.map(t => ({ ...t, y:water + .3 })));
+    instances(new T.ConeGeometry(1.7, 8, 3).scale(.12, 1, 1), '#ffffff', boats.map(t => ({ ...t, y:water + 4.6 * t.s })));
+  }
+  // ferne Berge rund um den See, wandern mit dem Fahrer mit
+  const peaks = new T.Group();
+  if (garda){
+    for (let i = 0; i < 26; i++){
+      const a = i / 26 * Math.PI * 2, r = 1150 + rnd(i, 1, 21) * 250, h = 190 + rnd(i, 2, 22) * 230, w = 230 + rnd(i, 3, 23) * 170;
+      const tone = new T.MeshBasicMaterial({ color:['#8fa9c2','#7f9bb6','#9db5ca'][i % 3], fog:false });
+      peaks.add(mesh(new T.ConeGeometry(w, h, 7), tone, Math.cos(a) * r, h / 2, Math.sin(a) * r));
+      if (h > 300) peaks.add(mesh(new T.ConeGeometry(w * .24, h * .24, 7), new T.MeshBasicMaterial({ color:'#eef4f8', fog:false }), Math.cos(a) * r, h * .885, Math.sin(a) * r));
+    }
+    scene.add(peaks);
   }
 
   // Fahrer mit Rad (blickt Richtung +z)
@@ -2306,6 +2388,7 @@ async function showWorld(){
     if (first){ camPos.copy(wantPos); camAim.copy(wantAim); first = false; }
     else { const f = Math.min(1, dt * 3); camPos.lerp(wantPos, f); camAim.lerp(wantAim, f); if (camPos.distanceTo(wantPos) > 40){ camPos.copy(wantPos); camAim.copy(wantAim); } }
     cam.position.copy(camPos); cam.lookAt(camAim);
+    peaks.position.set(camPos.x, water - 5, camPos.z);
     renderer.render(scene, cam);
   }
   w.frame = requestAnimationFrame(draw);
