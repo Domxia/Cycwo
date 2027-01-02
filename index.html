@@ -26,7 +26,7 @@
   .stage .clock{position:absolute;right:18px;top:8px;text-align:right} .clock b{display:block;font-size:2.6rem;line-height:1.15;font-variant-numeric:tabular-nums} .clock small{color:#6f6552}
   .stage .overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:128px;height:128px;border-radius:50%;background:rgba(31,122,109,.55);color:#fff;font-size:3.2rem;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .stage .breath{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:1.5rem;font-weight:700;color:#5d4696;pointer-events:none}
-  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .prof label{display:inline-block;margin:4px 22px 4px 0} #ghStatus{margin:8px 4px 0;padding:10px 12px;border-radius:10px;background:#f1e7d3;font-weight:600} #ghStatus.ok{background:#dcefdc;color:#1f6b35} #ghStatus.bad{background:#fbe0dc;color:#a3291a} .pair{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0} .pair>.card{margin:0} .pair>.card:not(.nextCard){flex:1 1 420px}
+  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .prof label{display:inline-block;margin:4px 22px 4px 0} #ghStatus{margin:8px 4px 0;padding:10px 12px;border-radius:10px;background:#f1e7d3;font-weight:600} #ghStatus.ok{background:#dcefdc;color:#1f6b35} #ghStatus.bad{background:#fbe0dc;color:#a3291a} .pair{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0} .pair>.card{margin:0} .pair>.card:not(.nextCard){flex:1 1 420px;display:flex;flex-direction:column} .pair>.card>.fitrow{flex:1 0 auto} .pair .goalart{flex:0 0 190px;display:flex;flex-direction:column} .pair .goalart>.spark{flex:1 0 auto;width:190px;height:auto;min-height:190px} .pair .goalart>.spark[hidden]{display:none} .pair .goalart>.spark svg{flex:1 1 0;height:0}
   .nextCard{flex:0 0 220px;display:flex;flex-direction:column;gap:8px} .nextCard .spark{flex:1;height:auto;min-height:170px;text-align:center} .nextCard .spark svg{flex:1 1 0;height:0;width:100%;margin:4px 0} .nextTitle{font-weight:700}
   .nextRow{display:flex;gap:6px} .nextRow button{flex:1;margin:0} .nextRow button.play{flex:0 0 46px;padding:0;height:46px} .nextRow button{min-height:46px}
   #conn{margin-left:auto;display:flex;gap:2px;align-items:center;border:1px solid #d9c9a8;border-radius:12px;background:#fffaf1;padding:2px}
@@ -332,7 +332,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.44 · 02.01.2027, 18:55 Uhr';
+const VERSION = '0.46 · 02.01.2027, 19:12 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
