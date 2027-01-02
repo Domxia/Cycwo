@@ -33,10 +33,19 @@
   #conn button{display:flex;margin:0;padding:4px 7px;min-height:0;border:0;border-radius:8px;box-shadow:none;background:transparent;color:#b9ad92} #conn svg{width:26px;height:26px}
   #conn button.on{background:#dcefdc;color:#1f6b35} #conn button.lost{background:#b45309;color:#fff}
   #mediaBox{height:52vh;border-radius:12px;margin:6px 0;overflow:hidden;background:#1d1d1f;color:#fff} #mediaBox iframe,#mediaBox video{width:100%;height:100%;border:0;display:block}
+  #mediaBox.audio{display:flex;flex-direction:column} #mediaBox.audio[hidden]{display:none} #mediaBox.audio canvas{flex:1;min-height:0;width:100%;cursor:pointer;display:block} #mediaBox.audio video{height:54px;flex:none}
+  #mediaBox canvas[hidden]{display:none} #mediaBox:not(.audio) .mbar{display:none} .mbar{display:flex;align-items:center;gap:6px;padding:4px 10px} .mbar span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis} .mbar button{margin:0;padding:6px 14px}
   .mform{height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:10px;box-sizing:border-box} .mform input{width:min(560px,90%)} .mform .recent{max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
   .devlink{display:inline;width:auto;min-height:0;margin:0;padding:2px 1px;border:0;border-radius:0;background:none;box-shadow:none;color:#1f7a6d;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px} .devlink.ok{color:#2f8a4a;text-decoration:none} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
+  .twin{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:10px 0} .twin>.card{flex:1 1 420px;min-width:0;margin:0;display:flex;flex-direction:column;gap:8px}
+  .tline{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:48px} .tline button{margin:0}
+  .mapTile{flex:1;min-height:290px;position:relative;isolation:isolate;border:1px solid #e2d3b5;border-radius:14px;overflow:hidden;background:#f7eedf}
+  .mapTile>div:first-child,.tmap{position:absolute;inset:0} .mapTile>[hidden]+.tempty{display:flex} .tempty{display:none;height:100%;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:16px;color:#7a705c}
+  .tbar{position:absolute;z-index:1000;left:8px;right:8px;bottom:22px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(255,250,241,.95);border-radius:10px;padding:8px 12px} .tbar>div{flex:1 1 160px;min-width:0} .tbar button{margin:0}
+  .thead{height:24px;white-space:nowrap} .thead .devlink{line-height:inherit;vertical-align:baseline} .tnote{position:absolute;z-index:1000;top:8px;left:52px;right:8px;pointer-events:none} .tnote>div:not(:empty){background:rgba(255,250,241,.95);border-radius:10px;padding:6px 10px;margin-bottom:4px;font-size:.9rem}
+  #loopPast:not(:empty){background:#fffaf1;border:1px solid #e2d3b5;border-radius:12px;padding:12px;margin:10px 0}
   #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
   .fitrow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start} .spark{flex:0 0 190px;height:190px;box-sizing:border-box;background:#f7eedf;border:1px solid #e2d3b5;border-radius:18px;padding:10px;display:flex;flex-direction:column}
   .fitrow.stretch{align-items:stretch} .fitrow.stretch>.spark{height:auto} .fitrow.stretch>.spark svg{flex:1 1 0;height:0} .fitmain{flex:1;min-width:0}
@@ -155,19 +164,33 @@
 
 <section id="tab-route" hidden>
   <div id="routePick">
-    <div class="card" id="loopCard"><b>Rundtour ab Zuhause</b>
-      <div id="homeInfo" class="muted"></div>
-      <button id="homeHere" class="alt">Zuhause neu festlegen</button> <button id="homeType" class="alt" hidden>Koordinaten eingeben</button>
-      <div id="loopFor" class="muted"></div>
-      <div>Länge <input id="loopKm" type="number" min="5" max="200" value="30" style="width:6ch"> km · Richtung
-        <select id="loopDir"><option value="">zufällig</option><option value="0">Norden</option><option value="90">Osten</option><option value="180">Süden</option><option value="270">Westen</option></select>
-        <button id="loopGo">Route erzeugen</button></div>
-      <div id="loopMsg" class="muted"></div>
-      <div id="loopPast"></div>
-      <div id="loopResult" hidden><div id="loopInfo"></div><div id="loopMapBox" style="height:320px;border-radius:12px;margin:6px 0"></div>
-        <button id="loopRide">Jetzt fahren</button> <button id="loopSend">Route an den BOLT senden</button> <button id="loopSave" class="alt">Speichern</button> <button id="loopAgain" class="alt">Neu würfeln</button></div>
+    <div class="twin">
+      <div class="card" id="loopCard">
+        <div class="thead"><b>Rundtour ab Zuhause</b> &nbsp;<button id="homeEdit" class="devlink">Zuhause ändern</button></div>
+        <div id="homeBox" hidden><div id="homeInfo" class="muted"></div>
+          <button id="homeHere" class="alt">Zuhause neu festlegen</button> <button id="homeType" class="alt" hidden>Koordinaten eingeben</button></div>
+        <div class="tline">Länge <input id="loopKm" type="number" min="5" max="200" value="30" style="width:6ch"> km ·
+          <select id="loopDir" title="Richtung"><option value="">zufällig</option><option value="0">Norden</option><option value="90">Osten</option><option value="180">Süden</option><option value="270">Westen</option></select>
+          <button id="loopGo">Route erzeugen</button></div>
+        <div class="mapTile">
+          <div id="loopResult" hidden><div id="loopMapBox" class="tmap"></div>
+            <div class="tbar"><div id="loopInfo"></div><button id="loopRide">Fahren</button><button id="loopSend">Route an den BOLT senden</button><button id="loopSave" class="alt">Speichern</button></div></div>
+          <div class="tempty">Hier erscheint die Karte deiner Rundtour.</div>
+          <div class="tnote"><div id="loopFor"></div><div id="loopMsg"></div></div>
+        </div>
+      </div>
+      <div class="card" id="gpxCard">
+        <div class="thead"><b>Route als GPX laden</b></div>
+        <div class="tline"><button id="gpxPick" class="alt">GPX-Datei auswählen</button><input id="routeFile" type="file" multiple hidden></div>
+        <div class="mapTile">
+          <div id="gpxResult" hidden><div id="gpxMapBox" class="tmap"></div>
+            <div class="tbar"><div id="gpxInfo"></div><button id="gpxRide">Fahren</button><button id="gpxDel" class="alt">Löschen</button></div></div>
+          <div class="tempty">Hier erscheint die Karte deiner geladenen Strecke.</div>
+          <div class="tnote"><div id="routeMsg"></div></div>
+        </div>
+      </div>
     </div>
-    <div class="card"><label>Route als GPX laden: <input id="routeFile" type="file" multiple></label><div id="routeMsg" class="muted"></div></div>
+    <div id="loopPast"></div>
     <div id="routeList"></div>
   </div>
   <div id="routeRide" hidden>
@@ -332,7 +355,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.46 · 02.01.2027, 19:12 Uhr';
+const VERSION = '0.47 · 02.01.2027, 19:50 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -700,7 +723,7 @@ function ytEmbed(text){
 const ytRecent = () => { try { return JSON.parse(store.get('ytRecent')) || []; } catch(e){ return []; } };
 let mediaUrl = null;
 function mediaOpen(kind){
-  const box = $('mediaBox'); box.textContent = ''; box.hidden = !kind; $('mOff').hidden = !kind;
+  const box = $('mediaBox'); box.querySelectorAll('video').forEach(v => v.pause()); box.textContent = ''; box.classList.remove('audio'); box.hidden = !kind; $('mOff').hidden = !kind;
   $('mYt').className = kind === 'yt' ? 'on' : 'alt'; $('mFile').className = kind === 'file' ? 'on' : 'alt';
   if (mediaUrl){ URL.revokeObjectURL(mediaUrl); mediaUrl = null; }
 }
@@ -725,13 +748,80 @@ function showYt(){
   ytRecent().forEach(([url, title]) => form.append(button2(title, () => playYt(url), 'alt recent')));
   $('mediaBox').append(form);
 }
+const FX = ['Balken', 'Wellen', 'Sternenflug'];
+let audioCtx = null;
+// Zeichnet zur Musik; Antippen schaltet zum nächsten Effekt
+function effects(canvas, media){
+  let analyser = null, source = null;
+  try {
+    audioCtx = audioCtx || new AudioContext();
+    source = audioCtx.createMediaElementSource(media); analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 256; analyser.smoothingTimeConstant = .8; source.connect(analyser); analyser.connect(audioCtx.destination);
+    media.addEventListener('play', () => audioCtx.resume()); audioCtx.resume();
+  } catch(e){ log('Effekte ohne Ton-Analyse: ' + e.message); }
+  const data = new Uint8Array(128), x = canvas.getContext('2d');
+  const stars = Array.from({ length:220 }, (_, i) => ({ a:Math.random() * 6.283, d:Math.random(), c:['#fff','#9fd8ff','#ffd9a0'][i % 3] }));
+  let mode = Math.max(0, FX.indexOf(store.get('fx'))), named = performance.now(), last = performance.now(), phase = 0, shown = false;
+  canvas.onclick = () => { mode = (mode + 1) % FX.length; store.set('fx', FX[mode]); named = performance.now(); };
+  const level = (from, to) => { let sum = 0; for (let i = from; i < to; i++) sum += data[i]; return sum / (to - from) / 255; };
+  function frame(now){
+    if (!canvas.isConnected){ if (shown){ if (source){ source.disconnect(); analyser.disconnect(); } return; } return requestAnimationFrame(frame); }
+    shown = true;
+    const dt = Math.min(.05, (now - last) / 1000); last = now;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (canvas.width !== w || canvas.height !== h){ canvas.width = w; canvas.height = h; }
+    if (analyser) analyser.getByteFrequencyData(data);
+    const bass = level(0, 6), mid = level(6, 30), high = level(30, 80), all = level(0, 80);
+    x.globalAlpha = 1; x.fillStyle = '#14161c'; x.fillRect(0, 0, w, h);
+    if (mode === 0){
+      const n = 48, step = (w - 20) / n;
+      for (let i = 0; i < n; i++){
+        const v = data[Math.floor(i * 1.7)] / 255, bar = 4 + v * v * (h - 30);
+        const g = x.createLinearGradient(0, h - 8, 0, h - 8 - bar); g.addColorStop(0, '#1f7a6d'); g.addColorStop(1, '#e8709a');
+        x.fillStyle = g; x.fillRect(10 + i * step, h - 8 - bar, step * .68, bar);
+      }
+    } else if (mode === 1){
+      phase += dt * (.8 + all * 5);
+      [['#1f7a6d', bass], ['#3fb6a4', mid], ['#e8709a', high * 1.6], ['#f0b45a', all]].forEach(([color, v], k) => {
+        x.strokeStyle = color; x.lineWidth = 4; x.globalAlpha = .85; x.beginPath();
+        for (let i = 0; i <= w; i += 6){
+          const y = h / 2 + Math.sin(i / (70 + k * 23) + k * 1.7 + phase * (1 + k * .25)) * h * (.05 + Math.min(1, v) * .36) * Math.sin(i / w * Math.PI);
+          if (i) x.lineTo(i, y); else x.moveTo(i, y);
+        }
+        x.stroke();
+      });
+    } else {
+      // Tempo folgt der Trittfrequenz, der Bass gibt einen Schub
+      const speed = media.paused && !live.cadence ? .03 : (live.cadence === null ? 80 : live.cadence) / 80 * .35 + bass * .25;
+      const R = Math.hypot(w, h) / 2;
+      stars.forEach(s => {
+        s.d += dt * speed * (.25 + s.d); if (s.d > 1){ s.d = .02 + Math.random() * .1; s.a = Math.random() * 6.283; }
+        const r = s.d * R, tail = r * (.03 + speed * .25);
+        x.strokeStyle = s.c; x.globalAlpha = Math.min(1, s.d * 2.5); x.lineWidth = 1 + s.d * 2; x.beginPath();
+        x.moveTo(w/2 + Math.cos(s.a) * r, h/2 + Math.sin(s.a) * r); x.lineTo(w/2 + Math.cos(s.a) * (r + tail), h/2 + Math.sin(s.a) * (r + tail)); x.stroke();
+      });
+    }
+    if (now - named < 2500){ x.globalAlpha = .8; x.fillStyle = '#fff'; x.font = '16px system-ui, sans-serif'; x.fillText(FX[mode] + ' · antippen zum Wechseln', 14, 26); }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}
 function playFiles(files){
   if (!files.length) return;
   mediaOpen('file');
-  const v = el('video'); v.controls = true; let i = 0;
-  const load = () => { if (mediaUrl) URL.revokeObjectURL(mediaUrl); mediaUrl = URL.createObjectURL(files[i]); v.src = mediaUrl; v.play().catch(() => {}); };
-  v.onended = () => { if (++i < files.length) load(); };
-  $('mediaBox').append(v); load();
+  const box = $('mediaBox'), v = el('video'), canvas = el('canvas'), bar = el('div', null, 'mbar'), title = el('span'); let i = 0;
+  v.controls = true;
+  const load = () => {
+    if (mediaUrl) URL.revokeObjectURL(mediaUrl); mediaUrl = URL.createObjectURL(files[i]); v.src = mediaUrl;
+    const film = files[i].type.startsWith('video/');
+    box.classList.toggle('audio', !film); canvas.hidden = film;
+    title.textContent = (files.length > 1 ? (i + 1) + ' / ' + files.length + ' · ' : '') + files[i].name.replace(/\.[^.]+$/, '');
+    v.play().catch(() => {});
+  };
+  const skip = d => { i = (i + d + files.length) % files.length; load(); };
+  v.onended = () => { if (i + 1 < files.length) skip(1); };
+  bar.append(title); if (files.length > 1) bar.append(button2('⏮', () => skip(-1), 'alt'), button2('⏭', () => skip(1), 'alt'));
+  box.append(canvas, bar, v); effects(canvas, v); load();
 }
 $('mYt').onclick = showYt;
 $('mFile').onclick = () => $('mPick').click();
@@ -1963,13 +2053,14 @@ async function importRoute(files){
     const points = nodes.map(p => { const e = p.getElementsByTagName('ele')[0]; return [Number(p.getAttribute('lat')), Number(p.getAttribute('lon')), e ? Number(e.textContent) : null]; });
     const route = makeRoute('gpx-' + file.name, file.name.replace(/\.gpx$/i, ''), points);
     if (route.pts.length < 2){ msg.push(file.name + ': keine Strecke gefunden'); continue; }
-    await putRoute(route); msg.push(route.name + ' geladen' + (route.hasAlt ? '' : ' (ohne Höhendaten, also flach)'));
+    await putRoute(route); store.set('lastGpx', route.id); msg.push(route.name + ' geladen' + (route.hasAlt ? '' : ' (ohne Höhendaten, also flach)'));
   }
   $('routeMsg').textContent = msg.join(', ');
   await renderRoutes();
 }
 async function renderRoutes(){
   if (rr) return;
+  await showGpx();
   const list = $('routeList'); list.textContent = '';
   const routes = await allRoutes();
   const rides = (await allRides()).filter(r => r.data && r.data.lat.some(a => a !== null) && r.source !== 'app').sort((a,b) => b.start.localeCompare(a.start));
@@ -2789,7 +2880,38 @@ let loop = null, loopMap = null, loopFor = null;
 const homePos = () => { try { const h = JSON.parse(store.get('home')); return h && isFinite(h.lat) && isFinite(h.lon) ? h : null; } catch(e){ return null; } };
 function showHome(){
   const h = homePos();
+  if (!h) $('homeBox').hidden = false;
   $('homeInfo').textContent = h ? 'Zuhause gespeichert: ' + h.lat.toFixed(4) + ', ' + h.lon.toFixed(4) : 'Noch kein Zuhause gespeichert.';
+}
+function tileInfo(box, name, route){
+  box.textContent = ''; box.append(el('b', name), el('div', de(Math.round(route.length / 100) / 10) + ' km · ' + route.climb + ' Höhenmeter', 'muted'));
+}
+// Karte in einer Kachel; passt sich an, sobald die Kachel sichtbar ist oder ihre Größe ändert
+function tileMap(box, route, source){
+  const map = L.map(box);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, referrerPolicy:'strict-origin-when-cross-origin', attribution:'© OpenStreetMap-Mitwirkende' + (source || '') }).addTo(map);
+  const line = L.polyline(route.pts.map(p => [p[0], p[1]]), { color:'#e11d48', weight:4 }).addTo(map);
+  const fit = () => { if (map.gone || !box.clientWidth) return; if (map.invalidateSize) map.invalidateSize(); map.fitBounds(line.getBounds(), { paddingTopLeft:[20,20], paddingBottomRight:[20,110] }); };
+  fit();
+  const watch = window.ResizeObserver && new ResizeObserver(fit); if (watch) watch.observe(box);
+  return { remove(){ map.gone = true; if (watch) watch.disconnect(); map.remove(); } };
+}
+let gpxMap = null, gpxShown = '';
+// Vorschaukachel der zuletzt geladenen GPX-Strecke
+async function showGpx(){
+  const routes = (await allRoutes()).filter(r => r.id.startsWith('gpx-'));
+  const route = routes.find(r => r.id === store.get('lastGpx')) || routes[routes.length - 1];
+  $('gpxResult').hidden = !route;
+  const key = route ? route.id + '|' + route.name + '|' + route.length : '';
+  if (route){
+    tileInfo($('gpxInfo'), route.name, route);
+    $('gpxRide').onclick = () => chooseRoute(route);
+    $('gpxDel').onclick = async () => { if (confirm('Route löschen?')){ await delRoute(route.id); renderRoutes(); } };
+  }
+  if (key === gpxShown) return;
+  gpxShown = key;
+  if (gpxMap){ gpxMap.remove(); gpxMap = null; }
+  if (route && window.L) gpxMap = tileMap($('gpxMapBox'), route);
 }
 function saveHome(lat, lon, note){
   store.set('home', JSON.stringify({ lat:+lat.toFixed(5), lon:+lon.toFixed(5) })); showHome(); $('loopMsg').textContent = note || '';
@@ -2803,7 +2925,7 @@ async function locateHome(){
   try {
     const p = await getPosition();
     saveHome(p.lat, p.lon, 'Genauigkeit etwa ' + Math.round(p.accuracy) + ' m.' + (p.accuracy > 200 ? ' Das ist ungenau, ggf. am Fenster wiederholen.' : ''));
-  } catch(e){ $('homeType').hidden = false; $('loopMsg').textContent = 'Standort nicht verfügbar (' + e.message + '). Du kannst die Koordinaten auch eintippen.'; }
+  } catch(e){ $('homeBox').hidden = $('homeType').hidden = false; $('loopMsg').textContent = 'Standort nicht verfügbar (' + e.message + '). Du kannst die Koordinaten auch eintippen.'; }
 }
 // Startpunkt einer Runde: der Standort wird abgefragt; in der Nähe von zu Hause zählt das gespeicherte Zuhause
 async function startPoint(){
@@ -2812,7 +2934,7 @@ async function startPoint(){
   try { here = await getPosition(); } catch(e){ error = e; }
   if (!here){
     if (home) return home;
-    $('homeType').hidden = false; throw new Error('Standort nicht verfügbar (' + error.message + '). Bitte Standort erlauben oder die Koordinaten eintippen.');
+    $('homeBox').hidden = $('homeType').hidden = false; throw new Error('Standort nicht verfügbar (' + error.message + '). Bitte Standort erlauben oder die Koordinaten eintippen.');
   }
   if (!home){
     if (confirm('Diesen Standort als Zuhause speichern?')) saveHome(here.lat, here.lon);
@@ -2886,7 +3008,7 @@ function showPast(rides){
 async function newLoop(){
   const km = Number($('loopKm').value);
   if (!(km >= 5 && km <= 200)){ $('loopMsg').textContent = 'Bitte eine Länge zwischen 5 und 200 km wählen.'; return; }
-  const button = $('loopGo'); button.disabled = $('loopAgain').disabled = true; $('loopResult').hidden = true; $('loopPast').textContent = '';
+  const button = $('loopGo'); button.disabled = true; $('loopResult').hidden = true; $('loopPast').textContent = '';
   try {
     const start = await startPoint();
     showPast(await pastLoops(km, start));
@@ -2895,20 +3017,15 @@ async function newLoop(){
     if (loop.pts.length < 2) throw new Error('Keine Route gefunden.');
     showLoop(); $('loopMsg').textContent = '';
   } catch(e){ log(e.message); $('loopMsg').textContent = e.message; }
-  button.disabled = $('loopAgain').disabled = false;
+  button.disabled = false;
 }
 function showLoop(){
   $('loopResult').hidden = false;
   $('loopSend').hidden = !loopFor; $('loopRide').hidden = !!loopFor;
-  $('loopInfo').textContent = loop.name + ' · ' + de(Math.round(loop.length / 100) / 10) + ' km · ' + loop.climb + ' Höhenmeter';
+  tileInfo($('loopInfo'), loop.name, loop);
+  $('loopSave').textContent = 'Speichern'; $('loopSave').disabled = false;
   if (loopMap){ loopMap.remove(); loopMap = null; }
-  $('loopMapBox').hidden = !window.L;
-  if (window.L){
-    loopMap = L.map('loopMapBox');
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:18, referrerPolicy:'strict-origin-when-cross-origin', attribution:'© OpenStreetMap-Mitwirkende · Route: BRouter' }).addTo(loopMap);
-    const line = L.polyline(loop.pts.map(p => [p[0], p[1]]), { color:'#e11d48', weight:4 }).addTo(loopMap);
-    loopMap.fitBounds(line.getBounds(), { padding:[20,20] });
-  }
+  if (window.L) loopMap = tileMap($('loopMapBox'), loop, loop.id.startsWith('loop-') ? ' · Route: BRouter' : '');
   const e = loopFor && plan.find(x => x.id === loopFor);
   $('loopSend').textContent = e && daysAhead(e.date) >= 0 && daysAhead(e.date) <= 6 ? 'An den BOLT senden (mit ' + definition(e).title + ')' : 'Route an den BOLT senden';
 }
@@ -3018,8 +3135,9 @@ async function showWahooRoutes(note){
 function initLoop(){
   $('wrShow').onclick = () => showWahooRoutes();
   $('homeHere').onclick = locateHome; $('homeType').onclick = typeHome;
-  $('loopGo').onclick = newLoop; $('loopAgain').onclick = newLoop;
-  $('loopSave').onclick = async () => { await putRoute(loop); await renderRoutes(); $('loopResult').hidden = true; $('loopMsg').textContent = 'Gespeichert, steht jetzt unten in der Liste.'; };
+  $('loopGo').onclick = newLoop; $('homeEdit').onclick = () => { $('homeBox').hidden = !$('homeBox').hidden; };
+  $('gpxPick').onclick = () => $('routeFile').click();
+  $('loopSave').onclick = async () => { await putRoute(loop); await renderRoutes(); $('loopSave').textContent = 'Gespeichert ✓'; $('loopSave').disabled = true; };
   $('loopRide').onclick = async () => { await putRoute(loop); chooseRoute(loop); };
   $('loopSend').onclick = () => sendLoop(loop, $('loopSend'), $('loopMsg'));
   showHome();
