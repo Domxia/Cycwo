@@ -26,7 +26,15 @@
   .stage .clock{position:absolute;right:18px;top:8px;text-align:right} .clock b{display:block;font-size:2.6rem;line-height:1.15;font-variant-numeric:tabular-nums} .clock small{color:#6f6552}
   .stage .overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:128px;height:128px;border-radius:50%;background:rgba(31,122,109,.55);color:#fff;font-size:3.2rem;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .stage .breath{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:1.5rem;font-weight:700;color:#5d4696;pointer-events:none}
-  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .prof label{display:inline-block;margin:4px 22px 4px 0} .devlink{display:inline;width:auto;min-height:0;margin:0;padding:2px 1px;border:0;border-radius:0;background:none;box-shadow:none;color:#1f7a6d;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px} .devlink.ok{color:#2f8a4a;text-decoration:none} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
+  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .prof label{display:inline-block;margin:4px 22px 4px 0} #ghStatus{margin:8px 4px 0;padding:10px 12px;border-radius:10px;background:#f1e7d3;font-weight:600} #ghStatus.ok{background:#dcefdc;color:#1f6b35} #ghStatus.bad{background:#fbe0dc;color:#a3291a} .pair{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0} .pair>.card{margin:0} .pair>.card:not(.nextCard){flex:1 1 420px}
+  .nextCard{flex:0 0 220px;display:flex;flex-direction:column;gap:8px} .nextCard .spark{flex:1;height:auto;min-height:170px;text-align:center} .nextCard .spark svg{flex:1 1 0;height:0;width:100%;margin:4px 0} .nextTitle{font-weight:700}
+  .nextRow{display:flex;gap:6px} .nextRow button{flex:1;margin:0} .nextRow button.play{flex:0 0 46px;padding:0;height:46px} .nextRow button{min-height:46px}
+  #conn{margin-left:auto;display:flex;gap:2px;align-items:center;border:1px solid #d9c9a8;border-radius:12px;background:#fffaf1;padding:2px}
+  #conn button{display:flex;margin:0;padding:4px 7px;min-height:0;border:0;border-radius:8px;box-shadow:none;background:transparent;color:#b9ad92} #conn svg{width:26px;height:26px}
+  #conn button.on{background:#dcefdc;color:#1f6b35} #conn button.lost{background:#b45309;color:#fff}
+  #mediaBox{height:52vh;border-radius:12px;margin:6px 0;overflow:hidden;background:#1d1d1f;color:#fff} #mediaBox iframe,#mediaBox video{width:100%;height:100%;border:0;display:block}
+  .mform{height:100%;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:8px;padding:10px;box-sizing:border-box} .mform input{width:min(560px,90%)} .mform .recent{max-width:90%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .devlink{display:inline;width:auto;min-height:0;margin:0;padding:2px 1px;border:0;border-radius:0;background:none;box-shadow:none;color:#1f7a6d;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px} .devlink.ok{color:#2f8a4a;text-decoration:none} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
   #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
@@ -52,7 +60,6 @@
   button.pen{background:none;color:#2d2a22;padding:2px 10px;margin:0 0 0 4px;font-size:1.2rem;vertical-align:middle}
   #log{font:12px monospace;background:#fffdf8;border:1px solid #e2d3b5;padding:8px;height:140px;overflow:auto;white-space:pre-wrap;user-select:text}
   [hidden]{display:none!important}
-  #lost{position:fixed;left:12px;right:12px;bottom:12px;z-index:2000;background:#b45309;color:#fff;border-radius:10px;padding:12px;text-align:center}
   .goalart{cursor:pointer;flex:0 0 auto} .goalart .spark{width:190px;height:200px}
   .plot{display:grid;grid-template-columns:4.5em minmax(0,1fr);margin:10px 14px 0 0;font-size:.75rem;color:#6f6552}
   /* Diagramme: Name links, Verlauf in der Mitte, Wert rechts; alle Spalten gleich breit */
@@ -95,7 +102,6 @@
 <div id="recover" class="card" hidden><b>Unterbrochene Fahrt gefunden</b><div id="recoverInfo" class="muted"></div>
   <button id="bResume">Fortsetzen</button> <button id="bKeep" class="alt">So speichern</button> <button id="bDrop" class="alt">Verwerfen</button></div>
 <div id="ghWarn" class="card warn" hidden style="cursor:pointer">Der GitHub-Schlüssel wird nicht mehr angenommen, wahrscheinlich ist er abgelaufen. Antippen, um einen neuen einzutragen.</div>
-<div id="lost" hidden></div>
 <nav>
   <button data-tab="home">Start</button>
   <button data-tab="route" class="alt">Strecke</button>
@@ -103,6 +109,7 @@
   <button data-tab="setup" class="alt">Einstellungen</button>
   <button data-tab="train" class="alt" hidden>▶ Training läuft</button>
   <button data-tab="ex" class="alt" hidden>▶ Übung läuft</button>
+  <span id="conn"><button id="cTrainer" class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="16.5" r="4"/><circle cx="18.5" cy="16.5" r="4"/><path d="M5.5 16.5 9 9h7l2.5 7.5M9 9l3.5 7.5L16 9M8 7h3"/></svg></button><button id="cHr" class="off"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 20S3.5 15 3.5 8.8C3.5 4.5 9 3 12 7c3-4 8.5-2.5 8.5 1.8C20.5 15 12 20 12 20z"/></svg></button></span>
 </nav>
 
 <section id="tab-home"><div id="home"></div><div id="version"></div></section>
@@ -117,6 +124,11 @@
 <section id="tab-train" hidden>
   <h2 id="wName">Kein Workout gewählt</h2>
   <div id="intro" class="card flowinfo" hidden></div>
+  <div id="media">
+    <div><button id="mYt" class="alt">YouTube</button> <button id="mFile" class="alt">Eigenes Video / Musik</button> <button id="mOff" class="alt" hidden>Fenster ausblenden</button></div>
+    <input id="mPick" type="file" accept="video/*,audio/*" multiple hidden>
+    <div id="mediaBox" hidden></div>
+  </div>
   <div id="stepName" class="muted">Im Plan bei einer Einheit auf "Starten" tippen.</div>
   <div id="stepHint"></div>
   <div class="grid">
@@ -206,9 +218,10 @@
     <label class="muted">Privates Repository (name/repository): <input id="ghRepo" autocomplete="off" autocapitalize="off" style="width:24ch"></label><br>
     <label class="muted">Zugangsschlüssel: <input id="ghToken" type="password" autocomplete="off" style="width:24ch"></label><br>
     <button id="ghOn">Verbinden und abgleichen</button> <button id="ghNow" class="alt">Jetzt abgleichen</button> <button id="ghOff" class="alt">Trennen</button>
+    <div id="ghStatus" role="status" hidden></div>
     <br><a id="ghNewToken" class="btn alt" target="_blank" rel="noopener">Neuen Schlüssel auf GitHub erzeugen ↗</a>
     <div class="muted">Dort noch unter „Repository access“ nur dein Daten-Repository auswählen, erzeugen, kopieren und oben einfügen.</div>
-    <div id="ghStatus" class="muted"></div></div>
+</div>
   <div class="card"><b>Sicherung</b><br>
     <button id="bExport" class="alt">Sicherungsdatei speichern</button>
     <label class="muted">Sicherung laden: <input id="bImport" type="file" accept=".json"></label></div>
@@ -247,17 +260,20 @@ function parseHr(v){ return (v.getUint8(0) & 1) ? v.getUint16(1, true) : v.getUi
 
 // Verbindet und richtet das Gerät ein; nach einem Abbruch wird selbst neu verbunden
 const links = {};
-function lostBanner(){
-  const names = Object.values(links).filter(l => l.lost).map(l => l.label);
-  $('lost').hidden = !names.length;
-  $('lost').textContent = 'Verbindung verloren: ' + names.join(', ') + ' – verbinde neu …';
+// Anzeige oben rechts: grau = nicht verbunden, grün = verbunden, orange = verloren
+function showLinks(){
+  [['trainer','cTrainer','KICKR'], ['hr','cHr','Pulsgurt']].forEach(([key, id, name]) => {
+    const l = links[key], state = l && l.lost ? 'lost' : l && l.device.gatt.connected ? 'on' : 'off', b = $(id);
+    b.className = state; b.title = name + ': ' + { on:'verbunden', off:'nicht verbunden (antippen)', lost:'Verbindung verloren, verbinde neu' }[state];
+    b.setAttribute('aria-label', b.title);
+  });
 }
 async function connect(key, label, options, setup, onLost){
   if (!navigator.bluetooth) throw new Error('Dieser Browser kann kein Web Bluetooth. Bitte Chrome und eine https-Adresse verwenden.');
   const device = await navigator.bluetooth.requestDevice(options);
   if (links[key]) links[key].device.ongattserverdisconnected = null; // altes Gerät nicht weiter verfolgen
   const link = links[key] = { device, label, lost:false };
-  lostBanner();
+  showLinks();
   const open = async () => { await setup(await device.gatt.connect()); log(device.name + ' verbunden'); };
   const retry = async () => {
     for (let n = 0; links[key] === link && link.lost; n++){
@@ -266,14 +282,14 @@ async function connect(key, label, options, setup, onLost){
       try { await open(); link.lost = !device.gatt.connected; }
       catch(e){ if (n < 3) log(label + ': neuer Versuch (' + e.message + ')'); }
     }
-    lostBanner();
+    showLinks();
   };
   device.ongattserverdisconnected = () => {
     log(device.name + ' getrennt'); onLost();
     if (links[key] !== link || link.lost) return;
-    link.lost = true; lostBanner(); retry();
+    link.lost = true; showLinks(); retry();
   };
-  await open();
+  await open(); showLinks();
 }
 async function listen(service, uuid, handler){
   const c = await service.getCharacteristic(uuid);
@@ -303,6 +319,8 @@ $('bTrainer').onclick = async () => {
       () => { control = null; show('power', null); show('cadence', null); $('bTrainer').className = ''; $('bTrainer').textContent = 'KICKR verbinden'; showIntro(); });
   } catch(e){ log(e.message); }
 };
+$('cTrainer').onclick = () => $('bTrainer').onclick();
+$('cHr').onclick = () => $('bHr').onclick();
 $('bHr').onclick = async () => {
   try {
     await connect('hr', 'Pulsgurt', { filters:[{ services:[0x180D] }] }, async server => {
@@ -314,7 +332,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.42 · 02.01.2027, 02:55 Uhr';
+const VERSION = '0.44 · 02.01.2027, 18:55 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -553,6 +571,15 @@ function tab(name){
   if (name === 'home') renderHome();
   if (name === 'route'){ if (rr && rmap) setTimeout(() => rmap.invalidateSize(), 50); else renderRoutes().catch(e => log(e.message)); }
 }
+// Start direkt von der Startseite
+async function playEntry(e){
+  if (e.type === 'yoga' || e.type === 'strength') return startExercises(e);
+  if (e.place === 'draussen'){
+    if (!confirm('Diese Einheit ist für draußen geplant. Jetzt drinnen fahren?')) return;
+    await unsend(e); e.place = 'drinnen'; savePlan();
+  }
+  select(e);
+}
 function select(e){
   if (blocked()) return;
   if (rr && rr.t){ alert('Es läuft noch eine Streckenfahrt. Bitte zuerst beenden.'); tab('route'); return; }
@@ -659,8 +686,60 @@ async function toggle(){
 }
 const avg = a => { const v = a.filter(x => x !== null); return v.length ? Math.round(v.reduce((s,x) => s + x, 0) / v.length) : null; };
 function bestMinute(p){ let best = 0; for (let i = 0; i + 60 <= p.length; i++) best = Math.max(best, avg(p.slice(i, i+60)) || 0); return best; }
+// YouTube-Link (auch aus "Teilen") in eine einbettbare Adresse umwandeln
+function ytEmbed(text){
+  let u; try { u = new URL((text.match(/https?:\/\/\S+/) || ['https://' + text.trim()])[0]); } catch(e){ return null; }
+  const host = u.hostname.replace(/^(www|m|music)\./, '');
+  if (host !== 'youtu.be' && host !== 'youtube.com') return null;
+  let id = host === 'youtu.be' ? u.pathname.slice(1) : u.searchParams.get('v') || (u.pathname.match(/^\/(?:embed|shorts|live)\/([\w-]+)/) || [])[1];
+  if (!/^[\w-]{11}$/.test(id || '')) id = null;
+  const list = /^[\w-]+$/.test(u.searchParams.get('list') || '') ? u.searchParams.get('list') : null;
+  if (!id && !list) return null;
+  return 'https://www.youtube.com/embed/' + (id || 'videoseries') + '?autoplay=1&rel=0' + (list ? '&list=' + list : '');
+}
+const ytRecent = () => { try { return JSON.parse(store.get('ytRecent')) || []; } catch(e){ return []; } };
+let mediaUrl = null;
+function mediaOpen(kind){
+  const box = $('mediaBox'); box.textContent = ''; box.hidden = !kind; $('mOff').hidden = !kind;
+  $('mYt').className = kind === 'yt' ? 'on' : 'alt'; $('mFile').className = kind === 'file' ? 'on' : 'alt';
+  if (mediaUrl){ URL.revokeObjectURL(mediaUrl); mediaUrl = null; }
+}
+function playYt(url){
+  const src = ytEmbed(url); if (!src) return false;
+  const f = el('iframe'); f.src = src; f.title = 'YouTube'; f.referrerPolicy = 'strict-origin-when-cross-origin';
+  f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true;
+  mediaOpen('yt'); $('mediaBox').append(f); return true;
+}
+function showYt(){
+  mediaOpen('yt');
+  const form = el('div', null, 'mform'), input = el('input'), msg = el('div');
+  input.placeholder = 'YouTube-Link hier einfügen'; input.inputMode = 'url';
+  const go = async () => {
+    const url = input.value.trim(); if (!playYt(url)){ msg.textContent = 'Das ist kein Link zu einem Video oder einer Playlist.'; return; }
+    let title = url; try { title = (await (await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent((url.match(/https?:\/\/\S+/) || [url])[0]))).json()).title || url; } catch(e){}
+    store.set('ytRecent', JSON.stringify([[url, title], ...ytRecent().filter(x => x[0] !== url)].slice(0, 5)));
+  };
+  input.onchange = go;
+  const open = el('a', 'YouTube öffnen ↗', 'btn alt'); open.href = 'https://www.youtube.com/'; open.target = '_blank'; open.rel = 'noopener';
+  form.append(input, button2('Abspielen', go, ''), open, msg);
+  ytRecent().forEach(([url, title]) => form.append(button2(title, () => playYt(url), 'alt recent')));
+  $('mediaBox').append(form);
+}
+function playFiles(files){
+  if (!files.length) return;
+  mediaOpen('file');
+  const v = el('video'); v.controls = true; let i = 0;
+  const load = () => { if (mediaUrl) URL.revokeObjectURL(mediaUrl); mediaUrl = URL.createObjectURL(files[i]); v.src = mediaUrl; v.play().catch(() => {}); };
+  v.onended = () => { if (++i < files.length) load(); };
+  $('mediaBox').append(v); load();
+}
+$('mYt').onclick = showYt;
+$('mFile').onclick = () => $('mPick').click();
+$('mPick').onchange = ev => { playFiles([...ev.target.files]); ev.target.value = ''; };
+$('mOff').onclick = () => mediaOpen(null);
 function finish(){
   if (!run) return;
+  mediaOpen(null);
   const r = run; run = null; send([0x08, 0x01]);
   if (wake) { wake.release(); wake = null; }
   let ride = null, saved = Promise.resolve();
@@ -717,11 +796,11 @@ $('intensity').onclick = () => setFactor(1);
 $('bErg').onclick = () => { run.ergOff = !run.ergOff; applyLoad(); draw(); };
 function showAuto(){ $('bAuto').textContent = autoPause() ? 'Auto-Pause an' : 'Auto-Pause aus'; $('bAuto').className = autoPause() ? 'on' : 'alt'; }
 $('bAuto').onclick = () => { store.set('autopause', autoPause() ? 'off' : 'on'); if (run) run.auto = run.auto && autoPause(); showAuto(); };
-showAuto();
+showAuto(); showLinks();
 $('bEnd').onclick = () => { if (confirm('Training wirklich beenden?')) finish(); };
 // Antippen eines Reiters zeigt immer dessen Startansicht
 function navTo(name){
-  if (name === 'hist'){ closeRide(); calDay = null; renderHistory().catch(e => log(e.message)); window.scrollTo(0, 0); }
+  if (name === 'hist'){ closeRide(); calDay = null; calYear = null; renderHistory().catch(e => log(e.message)); window.scrollTo(0, 0); }
   if (name === 'route'){ loopFor = null; $('loopFor').textContent = ''; $('loopResult').hidden = true; $('loopPast').textContent = ''; $('loopMsg').textContent = ''; }
   if (name === 'route' && rr){
     if (!rr.t) finishRoute(); // noch nicht gestartet: zurück zur Streckenauswahl
@@ -1138,7 +1217,7 @@ function renderCalendar(rides){
   const box = $('calendar'); box.textContent = '';
   const byDay = activities(rides), keys = Object.keys(byDay).sort();
   const years = [...new Set(keys.map(k => +k.slice(0,4)).concat(new Date().getFullYear()))].sort((a,b) => b - a);
-  if (!years.includes(calYear)) calYear = keys.length ? +keys[keys.length-1].slice(0,4) : years[0];
+  if (!years.includes(calYear)) calYear = new Date().getFullYear();
 
   const bar = el('div', null, 'yearbar'), label = el('label', 'Jahr '), sel = el('select');
   years.forEach(y => sel.append(new Option(y, y))); sel.value = calYear;
@@ -1496,10 +1575,13 @@ async function renderHome(){
   withArt(c, goalArt(g, longest));
 
   const next = plan.filter(e => e.status === 'open' && daysAhead(e.date) >= 0).sort((a,b) => a.date.localeCompare(b.date))[0];
-  if (next){
-    const nc = card('Als Nächstes', [day(next.date).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'2-digit' }) + ': ' + definition(next).title]);
-    nc.append(button2('Zum Plan', () => tab('plan'), '')); withArt(nc, nextArt(next));
-  } else card('Als Nächstes', ['Keine offene Einheit.']).append(button2('Zum Plan', () => tab('plan'), ''));
+  const pair = el('div', null, 'pair'), nc = el('div', null, 'card nextCard'), tile = next ? nextArt(next) : el('div', null, 'spark');
+  tile.lastElementChild?.remove();
+  tile.prepend(el('b', 'Als Nächstes'), el('div', next ? day(next.date).toLocaleDateString('de-DE', { weekday:'long', day:'2-digit', month:'2-digit' }) : 'Keine offene Einheit.'));
+  if (next) tile.append(el('div', definition(next).title, 'nextTitle'));
+  const buttons = el('div', null, 'nextRow'); buttons.append(button2('Zum Plan', () => tab('plan'), ''));
+  if (next){ const play = button2('▶', () => playEntry(next), 'play'); play.title = 'Training starten'; play.setAttribute('aria-label', play.title); buttons.append(play); }
+  nc.append(tile, buttons); c.before(pair); pair.append(nc, c); c.querySelector('.fitrow').classList.add('stretch');
 
   const acts = rides.map(r => ({ when:r.start, text:r.name + ' · ' + hms(r.summary.dur) + (r.summary.dist !== null ? ' · ' + de(r.summary.dist) + ' km' : ''), id:r.id }))
     .concat(plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength')).map(e => ({ when:day(e.doneAt || e.date).toISOString(), text:definition(e).title, session:e })))
@@ -2588,11 +2670,16 @@ async function removeItem(path, text){
   if (dir === 'r') await dbDo('readwrite', s => s.delete(JSON.parse(text).id));
   if (dir === 't') await rDo('readwrite', s => s.delete(JSON.parse(text).id));
 }
-function syncStatus(text){ $('ghStatus').textContent = text; }
+// kind: 'ok', 'bad' oder leer (läuft/Hinweis); das letzte Ergebnis bleibt auch nach einem Neustart stehen
+function syncStatus(text, kind){
+  const box = $('ghStatus'); box.hidden = !text; box.textContent = (kind === 'ok' ? '✓ ' : kind === 'bad' ? '⚠ ' : '') + text; box.className = kind || '';
+  if (kind) store.set('ghLast', JSON.stringify([text, kind]));
+}
 async function cloudSync(){
-  if (!ghToken() || !ghRepo() || !navigator.onLine) return;
+  if (!ghToken() || !ghRepo()) return;
+  if (!navigator.onLine){ syncStatus('Kein Internet. Der Abgleich folgt, sobald du wieder online bist.'); return; }
   if ((run && run.running) || (rr && rr.running)){ queueSync(); return; } // nicht mitten im Training
-  if (syncing){ syncAgain = true; return; }
+  if (syncing){ syncAgain = true; syncStatus('Abgleich läuft schon …'); return; }
   syncing = true; clearTimeout(syncTimer); syncTimer = null; syncStatus('Gleiche ab …');
   const repo = ghRepo(), api = '/repos/' + repo;
   let up = 0, down = 0, gone = 0;
@@ -2609,7 +2696,9 @@ async function cloudSync(){
     // Schutz: fehlt auf einer Seite plötzlich fast alles, wird nichts gelöscht, sondern wiederhergestellt
     const mass = side => { const n = known.filter(p => !side.has(p)).length; return n > 3 && n > known.length / 2; };
     const lostLocal = mass(local), lostRemote = mass(remote);
-    for (const path of new Set([...local.keys(), ...remote.keys(), ...known])){
+    const paths = new Set([...local.keys(), ...remote.keys(), ...known]); let done = 0;
+    for (const path of paths){
+      if (++done % 10 === 0) syncStatus('Gleiche ab … ' + done + ' von ' + paths.size);
       const mine = local.get(path), sha = remote.get(path), was = base.files[path];
       const fetchRemote = async () => unpack(await gh(api + '/contents/' + path, {}, true));
       const upload = async (text, hash) => {
@@ -2642,8 +2731,8 @@ async function cloudSync(){
       } else delete base.files[path];
     }
     $('ghWarn').hidden = true;
-    syncStatus('Abgeglichen um ' + new Date().toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' }) + ' Uhr: ' + up + ' hochgeladen, ' + down + ' geladen' + (gone ? ', ' + gone + ' gelöscht' : '') + '.');
-  } catch(e){ syncStatus('Abgleich fehlgeschlagen: ' + e.message); log('Abgleich: ' + e.message); if (e.status === 401) $('ghWarn').hidden = false; }
+    syncStatus('Abgeglichen um ' + new Date().toLocaleTimeString('de-DE', { hour:'2-digit', minute:'2-digit' }) + ' Uhr: ' + up + ' hochgeladen, ' + down + ' geladen' + (gone ? ', ' + gone + ' gelöscht' : '') + '.', 'ok');
+  } catch(e){ syncStatus('Abgleich fehlgeschlagen: ' + e.message, 'bad'); log('Abgleich: ' + e.message); if (e.status === 401) $('ghWarn').hidden = false; }
   try { localStorage.setItem('ghBase', JSON.stringify(base)); } catch(e){ log('Abgleich-Stand nicht speicherbar'); }
   if (down || gone) await refreshAll();
   syncing = false;
@@ -2658,7 +2747,10 @@ async function refreshAll(){
   } catch(e){ log(e.message); }
 }
 function showSync(){
-  $('ghRepo').value = ghRepo() || ''; $('ghToken').value = '';
+  const owner = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '';
+  $('ghRepo').value = ghRepo() || (owner ? owner + '/rad-daten' : ''); $('ghToken').value = '';
+  let last = null; try { last = JSON.parse(store.get('ghLast')); } catch(e){}
+  if (last && !syncing && $('ghStatus').hidden) syncStatus(last[0], last[1]);
   $('ghToken').placeholder = ghToken() ? 'Schlüssel ist gespeichert' : 'github_pat_…';
   $('ghOff').hidden = $('ghNow').hidden = !ghToken();
 }
@@ -2671,17 +2763,18 @@ function initSync(){
   $('ghWarn').onclick = () => navTo('setup');
   $('ghOn').onclick = async () => {
     const repo = $('ghRepo').value.trim().replace(/^https:\/\/github\.com\//, '').replace(/(\.git|\/)$/, ''), token = $('ghToken').value.trim() || ghToken();
-    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token){ syncStatus('Bitte Repository als "name/repository" und den Schlüssel eintragen.'); return; }
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token){ syncStatus('Bitte Repository als "name/repository" und den Schlüssel eintragen.', 'bad'); return; }
+    syncStatus('Prüfe Schlüssel und Repository …');
     const old = ghToken();
     store.set('ghToken', token);
     try {
       const info = await gh('/repos/' + repo);
       if (!info.private) throw new Error('Dieses Repository ist öffentlich. Bitte ein privates verwenden.');
       store.set('ghRepo', repo); showSync(); await cloudSync();
-    } catch(e){ if (old) store.set('ghToken', old); else store.del('ghToken'); syncStatus(e.message); }
+    } catch(e){ if (old) store.set('ghToken', old); else store.del('ghToken'); syncStatus(e.message, 'bad'); }
   };
   $('ghNow').onclick = cloudSync;
-  $('ghOff').onclick = () => { if (!confirm('Abgleich auf diesem Gerät trennen? Die Daten bleiben hier und auf GitHub erhalten.')) return; ['ghToken','ghRepo','ghBase'].forEach(k => store.del(k)); showSync(); syncStatus('Getrennt.'); };
+  $('ghOff').onclick = () => { if (!confirm('Abgleich auf diesem Gerät trennen? Die Daten bleiben hier und auf GitHub erhalten.')) return; ['ghToken','ghRepo','ghBase','ghLast'].forEach(k => store.del(k)); showSync(); syncStatus('Getrennt.'); };
   showSync();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') cloudSync();
