@@ -26,7 +26,7 @@
   .stage .clock{position:absolute;right:18px;top:8px;text-align:right} .clock b{display:block;font-size:2.6rem;line-height:1.15;font-variant-numeric:tabular-nums} .clock small{color:#6f6552}
   .stage .overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:128px;height:128px;border-radius:50%;background:rgba(31,122,109,.55);color:#fff;font-size:3.2rem;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .stage .breath{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:1.5rem;font-weight:700;color:#5d4696;pointer-events:none}
-  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .prof label{display:inline-block;margin:4px 22px 4px 0} #ghStatus{margin:8px 4px 0;padding:10px 12px;border-radius:10px;background:#f1e7d3;font-weight:600} #ghStatus.ok{background:#dcefdc;color:#1f6b35} #ghStatus.bad{background:#fbe0dc;color:#a3291a} .pair{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0} .pair>.card{margin:0} .pair>.card:not(.nextCard){flex:1 1 420px;display:flex;flex-direction:column} .pair>.card>.fitrow{flex:1 0 auto} .pair .goalart{flex:0 0 190px;display:flex;flex-direction:column} .pair .goalart>.spark{flex:1 0 auto;width:190px;height:auto;min-height:190px} .pair .goalart>.spark[hidden]{display:none} .pair .goalart>.spark svg{flex:1 1 0;height:0}
+  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .prof label{display:inline-block;margin:4px 22px 4px 0} #ghStatus{margin:8px 4px 0;padding:10px 12px;border-radius:10px;background:#f1e7d3;font-weight:600} #ghStatus.ok{background:#dcefdc;color:#1f6b35} #ghStatus.bad{background:#fbe0dc;color:#a3291a} .pair{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0} .goalCard .fitrow>div:first-child{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px} .goalCard .fitrow>div:first-child>b{font-size:1.15rem} .goalCard .tiles{grid-template-columns:1fr 1fr} .goalNote{font-size:.8rem} .pair>.card{margin:0} .pair>.card:not(.nextCard){flex:1 1 420px;display:flex;flex-direction:column} .pair>.card>.fitrow{flex:1 0 auto} .goalside{flex:0 0 220px;display:flex;flex-direction:column;gap:8px} .goalside>button{margin:0;height:46px;padding:0;white-space:nowrap} .pair .goalart{flex:1 0 auto;display:flex;flex-direction:column} .pair .goalart>.spark{flex:1 0 auto;width:220px;height:auto;min-height:170px} .pair .goalart>.spark[hidden]{display:none} .pair .goalart>.spark svg{flex:1 1 0;height:0}
   .nextCard{flex:0 0 220px;display:flex;flex-direction:column;gap:8px} .nextCard .spark{flex:1;height:auto;min-height:170px;text-align:center} .nextCard .spark svg{flex:1 1 0;height:0;width:100%;margin:4px 0} .nextTitle{font-weight:700}
   .nextRow{display:flex;gap:6px} .nextRow button{flex:1;margin:0} .nextRow button.play{flex:0 0 46px;padding:0;height:46px} .nextRow button{min-height:46px}
   #conn{margin-left:auto;display:flex;gap:2px;align-items:center;border:1px solid #d9c9a8;border-radius:12px;background:#fffaf1;padding:2px}
@@ -44,7 +44,7 @@
   .mapTile{flex:1;min-height:290px;position:relative;isolation:isolate;border:1px solid #e2d3b5;border-radius:14px;overflow:hidden;background:#f7eedf}
   .mapTile>div:first-child,.tmap{position:absolute;inset:0} .mapTile>[hidden]+.tempty{display:flex} .tempty{display:none;height:100%;position:absolute;inset:0;align-items:center;justify-content:center;text-align:center;padding:16px;color:#7a705c}
   .tbar{position:absolute;z-index:1000;left:8px;right:8px;bottom:22px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:rgba(255,250,241,.95);border-radius:10px;padding:8px 12px} .tbar>div{flex:1 1 160px;min-width:0} .tbar button{margin:0}
-  .thead{height:24px;white-space:nowrap} .thead .devlink{line-height:inherit;vertical-align:baseline} .tnote{position:absolute;z-index:1000;top:8px;left:52px;right:8px;pointer-events:none} .tnote>div:not(:empty){background:rgba(255,250,241,.95);border-radius:10px;padding:6px 10px;margin-bottom:4px;font-size:.9rem}
+  .thead{height:24px;white-space:nowrap;display:flex;align-items:baseline;gap:6px} .thead .devlink{line-height:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .tnote{position:absolute;z-index:1000;top:8px;left:52px;right:8px;pointer-events:none} .tnote>div:not(:empty){background:rgba(255,250,241,.95);border-radius:10px;padding:6px 10px;margin-bottom:4px;font-size:.9rem}
   #loopPast:not(:empty){background:#fffaf1;border:1px solid #e2d3b5;border-radius:12px;padding:12px;margin:10px 0}
   #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
   .fitrow{display:flex;gap:12px;justify-content:space-between;align-items:flex-start} .spark{flex:0 0 190px;height:190px;box-sizing:border-box;background:#f7eedf;border:1px solid #e2d3b5;border-radius:18px;padding:10px;display:flex;flex-direction:column}
@@ -166,7 +166,7 @@
   <div id="routePick">
     <div class="twin">
       <div class="card" id="loopCard">
-        <div class="thead"><b>Rundtour ab Zuhause</b> &nbsp;<button id="homeEdit" class="devlink">Zuhause ändern</button></div>
+        <div class="thead"><b>Rundtour ab Zuhause</b> <button id="homeEdit" class="devlink">Zuhause ändern</button></div>
         <div id="homeBox" hidden><div id="homeInfo" class="muted"></div>
           <button id="homeHere" class="alt">Zuhause neu festlegen</button> <button id="homeType" class="alt" hidden>Koordinaten eingeben</button></div>
         <div class="tline">Länge <input id="loopKm" type="number" min="5" max="200" value="30" style="width:6ch"> km ·
@@ -355,7 +355,7 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.47 · 02.01.2027, 19:50 Uhr';
+const VERSION = '0.48 · 02.01.2027, 20:10 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
@@ -841,11 +841,14 @@ function finish(){
     r.e.result = Math.round(r.samples.length/60) + ' min' + (p !== null ? ', Ø ' + p + ' W' : '') + (h !== null ? ', Ø Puls ' + h : '');
     savePlan();
   }
-  else dropLive();
+  else {
+    // nichts zu speichern: gleich zurück zur Startseite
+    dropLive(); enableRun(false); trainView(false); tab('home'); render(); return;
+  }
   enableRun(false); trainView(true); showClock();
-  $('wName').textContent = 'Training beendet'; $('stepHint').textContent = ''; $('stepName').textContent = ride ? r.title : 'Weniger als 1 Minute, nicht gespeichert.';
+  $('wName').textContent = 'Training beendet'; $('stepHint').textContent = ''; $('stepName').textContent = r.title;
   const box = $('summary'); box.textContent = '';
-  if (ride) box.append(evaluation(r, ride, saved));
+  box.append(evaluation(r, ride, saved));
   render();
   if (ride && r.test){
     const value = Math.round(bestMinute(r.samples.map(s => s[0])) * 0.75);
@@ -1615,7 +1618,7 @@ function outlook(g, longest){
   if (!g.date) return [text + 'Trag einen Termin ein, dann schätze ich, ob du in der Zeit liegst.', ''];
   const weeks = (day(g.date) - day(today())) / 6048e5;
   if (weeks < 0) return ['Der Termin liegt in der Vergangenheit.', 'warn'];
-  if (!longest) return [text + 'Noch ' + Math.floor(weeks) + ' Wochen. Für eine Einschätzung fehlt eine Fahrt aus den letzten 6 Wochen.', ''];
+  if (!longest) return [text + 'Für eine Einschätzung, ob du in der Zeit liegst, fehlt noch eine Fahrt aus den letzten 6 Wochen.', ''];
   if (longest >= need) return [text + 'Das hast du schon geschafft. 👍', 'good'];
   if (weeks <= 2) return [text + 'Bis zum Termin ist das kaum noch aufzubauen.', 'warn'];
   const rate = (need / longest) ** (1 / (weeks - 2)) - 1;
@@ -1654,15 +1657,20 @@ async function renderHome(){
   const g = goal(), longest = since(42).reduce((m, r) => Math.max(m, r.summary.dur / 3600), 0);
   const due = plan.filter(e => ['a','b','long'].includes(e.type) && daysAhead(e.date) < 0 && daysAhead(e.date) >= -28);
   const o = outlook(g, longest);
-  const c = card('Ziel: ' + g.name + ' (' + g.km + ' km)' + (g.date ? ' am ' + day(g.date).toLocaleDateString('de-DE') : ''), o,
-    ['Längste Fahrt in 6 Wochen: ' + (longest ? hms(Math.round(longest*3600)) : '–')],
-    ['Plan, letzte 4 Wochen: ' + (due.length ? due.filter(e => e.status === 'done').length + ' von ' + due.length + ' Radeinheiten erledigt' : 'noch keine Einheit fällig')],
-    ['Grobe Faustregel, gerechnet mit gemütlichen 19,5 km/h. ' + (g.date ? 'Der Plan reicht bis zur Tour.' : 'Mit einem Termin verlängert sich der Plan bis zur Tour.'), 'muted']);
-  const edit = el('div'), name = el('input'), km = el('input'), date = el('input');
+  const c = card('Ziel: ' + g.name + ' (' + g.km + ' km)' + (g.date ? ' am ' + day(g.date).toLocaleDateString('de-DE') : ''), o);
+  c.classList.add('goalCard');
+  const tiles = el('div', null, 'tiles');
+  [['Längste Fahrt', longest ? de(Math.round(longest*10)/10) + ' h' : '–', 'in den letzten 6 Wochen'],
+   ['Plan erledigt', due.length ? due.filter(e => e.status === 'done').length + ' / ' + due.length : '–', due.length ? 'Radeinheiten, letzte 4 Wochen' : 'noch keine Einheit fällig']]
+    .forEach(([k, v, sub]) => { const t = el('div'); t.append(el('small', k), el('b', v), el('small', sub)); tiles.append(t); });
+  c.append(tiles, el('div', 'Grobe Faustregel, gerechnet mit gemütlichen 19,5 km/h. ' + (g.date ? 'Der Plan reicht bis zur Tour.' : 'Mit einem Termin verlängert sich der Plan bis zur Tour.'), 'muted goalNote'));
+  const edit = el('div', null, 'card'), name = el('input'), km = el('input'), date = el('input');
   name.value = g.name; km.type = 'number'; km.value = g.km; km.style.width = '7ch'; date.type = 'date'; date.value = g.date;
   edit.append(name, ' ', km, ' km ', date, button2('Ziel speichern', () => { store.set('goal', JSON.stringify({ name:name.value || g.name, km:Number(km.value) || g.km, date:date.value })); extendPlan(); render(); renderHome(); }, 'alt'));
-  edit.hidden = true; c.append(button2('✎ Ziel und Termin ändern', () => { edit.hidden = !edit.hidden; }, 'alt'), edit);
-  withArt(c, goalArt(g, longest));
+  edit.hidden = true;
+  const side = el('div', null, 'goalside');
+  side.append(goalArt(g, longest), button2('✎ Ziel und Termin ändern', () => { edit.hidden = !edit.hidden; }, 'alt'));
+  withArt(c, side);
 
   const next = plan.filter(e => e.status === 'open' && daysAhead(e.date) >= 0).sort((a,b) => a.date.localeCompare(b.date))[0];
   const pair = el('div', null, 'pair'), nc = el('div', null, 'card nextCard'), tile = next ? nextArt(next) : el('div', null, 'spark');
@@ -1671,7 +1679,7 @@ async function renderHome(){
   if (next) tile.append(el('div', definition(next).title, 'nextTitle'));
   const buttons = el('div', null, 'nextRow'); buttons.append(button2('Zum Plan', () => tab('plan'), ''));
   if (next){ const play = button2('▶', () => playEntry(next), 'play'); play.title = 'Training starten'; play.setAttribute('aria-label', play.title); buttons.append(play); }
-  nc.append(tile, buttons); c.before(pair); pair.append(nc, c); c.querySelector('.fitrow').classList.add('stretch');
+  nc.append(tile, buttons); c.before(pair); pair.append(nc, c); pair.after(edit); c.querySelector('.fitrow').classList.add('stretch');
 
   const acts = rides.map(r => ({ when:r.start, text:r.name + ' · ' + hms(r.summary.dur) + (r.summary.dist !== null ? ' · ' + de(r.summary.dist) + ' km' : ''), id:r.id }))
     .concat(plan.filter(e => e.status === 'done' && (e.type === 'yoga' || e.type === 'strength')).map(e => ({ when:day(e.doneAt || e.date).toISOString(), text:definition(e).title, session:e })))
@@ -2880,7 +2888,9 @@ let loop = null, loopMap = null, loopFor = null;
 const homePos = () => { try { const h = JSON.parse(store.get('home')); return h && isFinite(h.lat) && isFinite(h.lon) ? h : null; } catch(e){ return null; } };
 function showHome(){
   const h = homePos();
-  if (!h) $('homeBox').hidden = false;
+  $('homeEdit').textContent = !h ? 'Zuhause ändern' : h.label || h.lat.toFixed(4) + ', ' + h.lon.toFixed(4);
+  $('homeEdit').title = 'Zuhause ändern';
+  if (h && !h.label) findAddress(h);
   $('homeInfo').textContent = h ? 'Zuhause gespeichert: ' + h.lat.toFixed(4) + ', ' + h.lon.toFixed(4) : 'Noch kein Zuhause gespeichert.';
 }
 function tileInfo(box, name, route){
@@ -2912,6 +2922,21 @@ async function showGpx(){
   gpxShown = key;
   if (gpxMap){ gpxMap.remove(); gpxMap = null; }
   if (route && window.L) gpxMap = tileMap($('gpxMapBox'), route);
+}
+let addressAsked = '';
+// Adresse zu den gespeicherten Koordinaten (OpenStreetMap), nur einmal je Ort
+async function findAddress(h){
+  const key = h.lat + ',' + h.lon;
+  if (addressAsked === key) return;
+  addressAsked = key;
+  try {
+    const res = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=de&lat=' + h.lat + '&lon=' + h.lon, { referrerPolicy:'strict-origin-when-cross-origin' });
+    const a = (await res.json()).address || {};
+    const street = [a.road || a.pedestrian || a.hamlet, a.house_number].filter(Boolean).join(' ');
+    const label = [street, a.city || a.town || a.village || a.municipality].filter(Boolean).join(', ');
+    const now = homePos();
+    if (label && now && now.lat === h.lat && now.lon === h.lon){ store.set('home', JSON.stringify({ ...now, label })); showHome(); }
+  } catch(e){ log('Adresse nicht gefunden: ' + e.message); }
 }
 function saveHome(lat, lon, note){
   store.set('home', JSON.stringify({ lat:+lat.toFixed(5), lon:+lon.toFixed(5) })); showHome(); $('loopMsg').textContent = note || '';
