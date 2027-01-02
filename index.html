@@ -26,7 +26,7 @@
   .stage .clock{position:absolute;right:18px;top:8px;text-align:right} .clock b{display:block;font-size:2.6rem;line-height:1.15;font-variant-numeric:tabular-nums} .clock small{color:#6f6552}
   .stage .overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:128px;height:128px;border-radius:50%;background:rgba(31,122,109,.55);color:#fff;font-size:3.2rem;display:flex;align-items:center;justify-content:center;pointer-events:none}
   .stage .breath{position:absolute;left:0;right:0;bottom:12px;text-align:center;font-size:1.5rem;font-weight:700;color:#5d4696;pointer-events:none}
-  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .devlink{display:inline;width:auto;min-height:0;margin:0;padding:2px 1px;border:0;border-radius:0;background:none;box-shadow:none;color:#1f7a6d;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px} .devlink.ok{color:#2f8a4a;text-decoration:none} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
+  .stage .count{position:absolute;left:16px;bottom:14px} .stage .bar{position:absolute;left:0;bottom:0;height:6px;background:#7d63b8} .prof label{display:inline-block;margin:4px 22px 4px 0} .devlink{display:inline;width:auto;min-height:0;margin:0;padding:2px 1px;border:0;border-radius:0;background:none;box-shadow:none;color:#1f7a6d;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px} .devlink.ok{color:#2f8a4a;text-decoration:none} .flowinfo{margin:10px 4px} .flowinfo b{font-size:1.15rem} .flowinfo p{margin:8px 0} #exercise .card{background:rgba(255,250,241,.8)} .card.done{opacity:.55} .card.today{outline:2px solid #1f7a6d}
   .card.click{cursor:pointer} .mid{font-size:1.8rem;font-weight:700} .line{width:100%;height:110px;display:block} .map{width:100%;max-height:380px;display:block}
   .pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px} .pics .card{margin:0;text-align:center} .figure,.muscles{width:100%;max-height:250px} button.big{display:block;width:100%;font-size:1.8rem;padding:24px;margin:8px 0}
   #routeMap{height:42vh;border-radius:12px;margin:6px 0} #profile{width:100%;height:60px;display:block} .grid.small{grid-template-columns:repeat(8,1fr);gap:6px} .small .box{padding:6px 2px;font-size:.8rem} .small .val{font-size:1.9rem} @media(max-width:900px){.grid.small{grid-template-columns:repeat(4,1fr)}}
@@ -153,7 +153,7 @@
       <div id="loopMsg" class="muted"></div>
       <div id="loopPast"></div>
       <div id="loopResult" hidden><div id="loopInfo"></div><div id="loopMapBox" style="height:320px;border-radius:12px;margin:6px 0"></div>
-        <button id="loopSend">Route an den BOLT senden</button> <button id="loopSave" class="alt">Speichern</button> <button id="loopAgain" class="alt">Neu würfeln</button></div>
+        <button id="loopRide">Jetzt fahren</button> <button id="loopSend">Route an den BOLT senden</button> <button id="loopSave" class="alt">Speichern</button> <button id="loopAgain" class="alt">Neu würfeln</button></div>
     </div>
     <div class="card"><label>Route als GPX laden: <input id="routeFile" type="file" multiple></label><div id="routeMsg" class="muted"></div></div>
     <div id="routeList"></div>
@@ -173,15 +173,13 @@
     <div id="ergRow" class="card" hidden>Vorgabe: <select id="routeWorkout"></select><br>
       <button id="rLess" class="alt">−10</button> <b id="rWatts"></b> <button id="rMore" class="alt">+10</button> <span id="rStep" class="muted"></span></div>
     <div id="simRow" class="card">Steigungsstärke: <select id="difficulty"><option value="1">100 %</option><option value="0.75">75 %</option><option value="0.5">50 %</option></select></div>
-    <label class="muted">Gewicht Fahrer + Rad (kg), für das Tempo: <input id="mass" type="number" min="40" max="200" style="width:7ch"></label><br>
-    <label class="muted">Körpergewicht ohne Rad (kg), für VO₂max: <input id="body" type="number" min="30" max="200" style="width:7ch"></label>
   </div>
 </section>
 
 <section id="tab-hist" hidden>
   <div id="histList">
     <div class="card"><b id="weekSum"></b><br><button id="bSync">Fahrten von Wahoo laden</button>
-      <label class="muted">FIT- oder GPX-Dateien importieren (auch .gz): <input id="fitFile" type="file" multiple></label>
+      <label class="muted">Strava-Export (ZIP) oder FIT-, GPX-, TCX-Dateien importieren: <input id="fitFile" type="file" multiple></label>
       <div id="histMsg" class="muted"></div></div>
     <div id="calendar"></div>
   </div>
@@ -189,11 +187,18 @@
 </section>
 
 <section id="tab-setup" hidden>
+  <div class="card prof"><b>Profil</b><br>
+    <label>Geschlecht <select id="sex"><option value="">keine Angabe</option><option value="w">weiblich</option><option value="m">männlich</option></select></label>
+    <label>Geburtsjahr <input id="born" type="number" min="1920" max="2020" style="width:7ch"></label><br>
+    <label>Körpergewicht <input id="body" type="number" min="30" max="200" style="width:6ch"> kg</label>
+    <label>Fahrer + Rad <input id="mass" type="number" min="40" max="200" style="width:6ch"> kg</label><br>
+    <label>FTP <input id="ftp" type="number" min="50" max="500" style="width:6ch"> W</label>
+    <label>Maximalpuls, falls gemessen <input id="hrmax" type="number" min="100" max="230" style="width:6ch"></label>
+    <div id="hrInfo" class="muted"></div></div>
   <div class="card"><b>Geräte</b><br>
     <button id="bTrainer">KICKR verbinden</button> <button id="bHr">Pulsgurt verbinden</button>
     <span class="muted" id="speed" hidden></span>
   </div>
-  <div class="card"><b>FTP</b> <input id="ftp" type="number" min="50" max="500" style="width:6ch"> W</div>
   <div class="card"><b>Wahoo / BOLT</b><br><button id="bWahoo">Mit Wahoo verbinden</button>
     <div class="muted">Redirect-Adresse: <code id="redirect"></code></div>
     <button id="wrShow" class="alt">Routen bei Wahoo verwalten</button> <span id="wrMsg" class="muted"></span><div id="wrList"></div></div>
@@ -309,13 +314,13 @@ $('bHr').onclick = async () => {
 };
 
 // ---------- Wahoo (OAuth mit PKCE, kein geheimer Schlüssel nötig) ----------
-const VERSION = '0.40 · 01.01.2027, 01:30 Uhr';
+const VERSION = '0.42 · 02.01.2027, 02:55 Uhr';
 const CLIENT_ID = 'vWn2ILCY-HRvm8LG3xcRdeB0et1O3r1vGi9H_bdAhQs';
 const API = 'https://api.wahooligan.com';
 const SCOPES = 'user_read workouts_read workouts_write plans_read plans_write routes_read routes_write power_zones_read power_zones_write offline_data';
 const REDIRECT = location.origin + location.pathname.replace(/index\.html$/, '');
 
-var SYNC_KEYS = ['plan','ftp','goal','adjust','mass','body','home','skip'];
+var SYNC_KEYS = ['plan','ftp','goal','adjust','mass','body','home','skip','sex','born','hrmax'];
 const store = {
   get(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
   set(k,v){ try { const old = localStorage.getItem(k); localStorage.setItem(k,v); if (old !== String(v) && typeof SYNC_KEYS !== 'undefined' && SYNC_KEYS.includes(k)) queueSync(); } catch(e){ log('Speichern nicht möglich'); } },
@@ -734,7 +739,7 @@ $('bMore').onclick = () => { showAll = !showAll; render(); };
 // Sicherung ohne Anmeldedaten
 $('bExport').onclick = async () => {
   const data = {};
-  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (['plan','ftp','goal','adjust','mass','body','home','autopause','skip'].includes(k)) data[k] = localStorage.getItem(k); }
+  for (let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if (['plan','ftp','goal','adjust','mass','body','home','autopause','skip','sex','born','hrmax'].includes(k)) data[k] = localStorage.getItem(k); }
   data.rides = await allRides();
   data.routes = await allRoutes();
   const a = el('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type:'application/json' }));
@@ -743,7 +748,7 @@ $('bExport').onclick = async () => {
 $('bImport').onchange = async ev => {
   try {
     const data = JSON.parse(await ev.target.files[0].text());
-    Object.entries(data).forEach(([k,v]) => { if (['plan','ftp','goal','adjust','mass','body','home','autopause','skip'].includes(k) || k.startsWith('ride:')) store.set(k, v); });
+    Object.entries(data).forEach(([k,v]) => { if (['plan','ftp','goal','adjust','mass','body','home','autopause','skip','sex','born','hrmax'].includes(k) || k.startsWith('ride:')) store.set(k, v); });
     for (const r of data.rides || []) await putRide(r);
     for (const r of data.routes || []) await putRoute(r);
     location.reload();
@@ -980,15 +985,98 @@ async function dedupe(){
     await delRide(f.id);
   }
 }
+// Liest einzelne Dateien aus einem ZIP, ohne das ganze Archiv in den Speicher zu laden
+async function openZip(file){
+  const tail = new DataView(await file.slice(Math.max(0, file.size - 66000)).arrayBuffer());
+  let at = tail.byteLength - 22; while (at >= 0 && tail.getUint32(at, true) !== 0x06054b50) at--;
+  if (at < 0) throw new Error('keine vollständige ZIP-Datei');
+  const count = tail.getUint16(at+10, true), size = tail.getUint32(at+12, true), start = tail.getUint32(at+16, true);
+  if (count === 0xFFFF || start === 0xFFFFFFFF) throw new Error('ZIP zu groß, bitte entpacken und die Dateien aus „activities“ auswählen');
+  const dir = new DataView(await file.slice(start, start + size).arrayBuffer()), entries = new Map(), text = new TextDecoder();
+  for (let p = 0, n = 0; n < count; n++){
+    const len = dir.getUint16(p+28, true);
+    entries.set(text.decode(new Uint8Array(dir.buffer, p+46, len)), { method:dir.getUint16(p+10, true), size:dir.getUint32(p+20, true), offset:dir.getUint32(p+42, true) });
+    p += 46 + len + dir.getUint16(p+30, true) + dir.getUint16(p+32, true);
+  }
+  return { entries, async read(name){
+    const e = entries.get(name); if (!e) throw new Error('fehlt im ZIP');
+    const h = new DataView(await file.slice(e.offset, e.offset + 30).arrayBuffer()), from = e.offset + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    const raw = file.slice(from, from + e.size);
+    return e.method === 0 ? raw : new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+  } };
+}
+function parseCsv(text){
+  const rows = [[]]; let cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++){ const c = text[i];
+    if (quoted){ if (c !== '"') cell += c; else if (text[i+1] === '"'){ cell += '"'; i++; } else quoted = false; }
+    else if (c === '"') quoted = true;
+    else if (c === ',' || c === '\n'){ rows[rows.length-1].push(cell.replace(/\r$/, '')); cell = ''; if (c === '\n') rows.push([]); }
+    else cell += c;
+  }
+  if (cell) rows[rows.length-1].push(cell);
+  return rows.filter(r => r.length > 1);
+}
+function parseTcx(text){
+  const x = new DOMParser().parseFromString(text.trim(), 'application/xml');
+  const d = emptyData(); let t0 = null;
+  const num = (p, tag) => { const e = p.getElementsByTagNameNS('*', tag)[0]; return e ? Number(e.textContent) : null; };
+  for (const p of x.getElementsByTagNameNS('*', 'Trackpoint')){
+    const tm = p.getElementsByTagNameNS('*', 'Time')[0]; if (!tm) continue;
+    const t = Date.parse(tm.textContent); if (t0 === null) t0 = t;
+    const hr = p.getElementsByTagNameNS('*', 'HeartRateBpm')[0];
+    d.s.push(Math.round((t - t0) / 1000)); d.lat.push(num(p, 'LatitudeDegrees')); d.lon.push(num(p, 'LongitudeDegrees'));
+    d.alt.push(num(p, 'AltitudeMeters')); d.dist.push(num(p, 'DistanceMeters')); d.h.push(hr ? num(hr, 'Value') : null);
+    d.c.push(num(p, 'Cadence')); d.p.push(num(p, 'Watts'));
+  }
+  if (!d.s.length) throw new Error('keine aufgezeichnete Spur gefunden');
+  return { start:new Date(t0).toISOString(), data:d };
+}
+async function readActivity(blob, path){
+  const packed = /\.gz$/i.test(path), name = path.replace(/\.gz$/i, '');
+  const body = packed ? new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))) : new Response(blob);
+  if (/\.gpx$/i.test(name)) return parseGpx((await body.text()).trim());
+  if (/\.tcx$/i.test(name)) return parseTcx(await body.text());
+  return parseFit(await body.arrayBuffer());
+}
+// Strava-Archiv: nur Radfahrten, mit den Namen aus activities.csv; vorhandene Fahrten bleiben unverändert
+async function importStrava(file){
+  const msg = t => { $('histMsg').textContent = t; };
+  msg('Lese das Archiv …');
+  const zip = await openZip(file);
+  if (!zip.entries.has('activities.csv')) throw new Error('activities.csv fehlt. Ist das der Strava-Export?');
+  const rows = parseCsv(await (await zip.read('activities.csv')).text()).slice(1);
+  const col = (rows.find(r => r.some(c => c.startsWith('activities/'))) || []).findIndex(c => c.startsWith('activities/'));
+  if (col < 0) throw new Error('Im Archiv stehen keine Aktivitätsdateien.');
+  // Spalte 3 = Name, Spalte 4 = Sportart (deutsch oder englisch)
+  const isRide = t => /ride|radfahr|radtour|fahrrad|bike|velomobil|handcycle/i.test(t);
+  const rides = rows.filter(r => isRide(r[3] || '') && r[col]), other = {};
+  rows.filter(r => !isRide(r[3] || '')).forEach(r => { other[r[3]] = (other[r[3]] || 0) + 1; });
+  const starts = (await allRides()).map(r => +new Date(r.start));
+  let ok = 0, had = 0, bad = 0, n = 0;
+  for (const r of rides){
+    msg('Importiere ' + (++n) + ' von ' + rides.length + ' …');
+    try {
+      const fit = await readActivity(await zip.read(r[col]), r[col]), at_ = +new Date(fit.start);
+      if (starts.some(t => Math.abs(t - at_) < 120000)){ had++; continue; }
+      await putRide({ id:'file-' + fit.start, source:'file', start:fit.start, name:r[2] || 'Strava', data:fit.data, summary:summarize(fit.data, ftp()) });
+      starts.push(at_); ok++;
+    } catch(e){ bad++; log(r[col] + ': ' + e.message); }
+  }
+  const skipped = Object.entries(other).map(([k, v]) => v + ' × ' + k).join(', ');
+  return ok + ' Radfahrten importiert, ' + had + ' waren schon da' + (bad ? ', ' + bad + ' nicht lesbar (siehe Protokoll)' : '') + (skipped ? '. Übersprungen: ' + skipped : '') + '.';
+}
 async function importFit(files){
   let ok = 0, bad = [];
+  const zip = files.find(f => /\.zip$/i.test(f.name));
+  if (zip){
+    let text; try { text = await importStrava(zip); } catch(e){ text = zip.name + ': ' + e.message; }
+    await renderHistory(); $('histMsg').textContent = text; return;
+  }
   for (const file of files){
     try {
-      const packed = /\.gz$/i.test(file.name), name = file.name.replace(/\.gz$/i, '');
-      const body = packed ? new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))) : new Response(file);
-      const fit = /\.gpx$/i.test(name) ? parseGpx(await body.text()) : parseFit(await body.arrayBuffer());
+      const name = file.name.replace(/\.gz$/i, ''), fit = await readActivity(file, file.name);
       const same = (await allRides()).find(r => Math.abs(new Date(r.start) - new Date(fit.start)) < 120000);
-      const ride = same ? { ...same, data:fit.data } : { id:'file-' + fit.start, source:'file', start:fit.start, name:name.replace(/\.(fit|gpx)$/i, ''), data:fit.data };
+      const ride = same ? { ...same, data:fit.data } : { id:'file-' + fit.start, source:'file', start:fit.start, name:name.replace(/\.(fit|gpx|tcx)$/i, ''), data:fit.data };
       ride.summary = summarize(fit.data, ftp()); await putRide(ride); ok++;
     } catch(e){ bad.push(file.name + ': ' + e.message); }
   }
@@ -1805,17 +1893,38 @@ async function renderRoutes(){
   const rides = (await allRides()).filter(r => r.data && r.data.lat.some(a => a !== null) && r.source !== 'app').sort((a,b) => b.start.localeCompare(a.start));
   const row = (title, info, load, edit, remove) => {
     const c = el('div', null, 'card'); c.append(el('b', title), pencil(edit), el('div', info, 'muted'), button2('Auswählen', () => chooseRoute(load()), ''));
-    if (remove){ const msg = el('span', '', 'muted'), send = button2('An den BOLT', async () => { loopFor = null; await sendLoop(load(), send, msg); }, 'alt'); c.append(send, msg); }
     if (remove) c.append(button2('Löschen', async () => { if (confirm('Route löschen?')){ await remove(); renderRoutes(); } }, 'alt'));
     list.append(c);
   };
   if (!routes.length && !rides.length) list.append(el('div', 'Noch keine Strecken. Lade eine GPX-Datei oder Fahrten mit GPS in die Historie.', 'card'));
+  const seen = new Set(), key = r => Math.round(r.length / 200) + '|' + r.pts[0][0].toFixed(3) + '|' + r.pts[0][1].toFixed(3);
+  routes.forEach(r => seen.add(key(r)));
+  const own = rides.filter(r => { if (routes.some(x => x.id === r.id)) return false;
+    const made = makeRoute(r.id, r.name, r.data.lat.map((a, i) => [a, r.data.lon[i], r.data.alt[i]]));
+    if (!made.pts.length || seen.has(key(made))) return false; seen.add(key(made)); return true; });
   routes.forEach(r => row(r.name, de(Math.round(r.length / 100) / 10) + ' km · ' + r.climb + ' Höhenmeter · GPX', () => r, () => rename(r, async () => { await putRoute(r); await renderRoutes(); }), () => delRoute(r.id)));
-  rides.forEach(r => row(r.name, dateText(r.start) + ' · ' + (r.summary.dist !== null ? de(r.summary.dist) + ' km' : '') + (r.summary.climb !== null ? ' · ' + r.summary.climb + ' Höhenmeter' : ''),
+  own.forEach(r => row(r.name, dateText(r.start) + ' · ' + (r.summary.dist !== null ? de(r.summary.dist) + ' km' : '') + (r.summary.climb !== null ? ' · ' + r.summary.climb + ' Höhenmeter' : ''),
     () => makeRoute(r.id, r.name, r.data.lat.map((a, i) => [a, r.data.lon[i], r.data.alt[i]])),
     () => rename(r, async () => { await putRide(r); await renderHistory(); await renderRoutes(); })));
 }
 // Position und Steigung an der Stelle m (Meter ab Start)
+// Kurze Stichwege am Start oder Ziel (hin, wenden, dasselbe Stück zurück) aus der Strecke nehmen
+function trimSpurs(route){
+  for (const atEnd of [false, true]){
+    const len = route.length; if (len < 1000) break;
+    let cut = 0, turn = 0;
+    for (let t = atEnd ? len - 300 : 20; t <= (atEnd ? len - 20 : 300); t += 5){
+      let x = 5;
+      while (x <= 200 && t - x >= 0 && t + x <= len && metres(at(route, t - x), at(route, t + x)) < 10) x += 5;
+      if (x - 5 >= 20 && x - 5 > cut){ cut = x - 5; turn = t; }
+    }
+    if (!cut) continue;
+    const a = turn - cut, b = turn + cut;
+    const points = [...route.pts.filter(p => p[3] < a), at(route, a), ...route.pts.filter(p => p[3] > b + 5)];
+    route = { ...route, ...makeRoute(route.id, route.name, points) };
+  }
+  return route;
+}
 function at(route, m){
   const p = route.pts; let lo = 0, hi = p.length - 1;
   while (hi - lo > 1){ const mid = (lo+hi) >> 1; if (p[mid][3] <= m) lo = mid; else hi = mid; }
@@ -1837,6 +1946,7 @@ function nextSpeed(v, P, grade, mass){
 }
 function chooseRoute(route){
   if (blocked()) return;
+  route = trimSpurs(route);
   if (run && run.running){ alert('Es läuft gerade ein Training.'); return; }
   if (route.pts.length < 2){ alert('Diese Strecke hat zu wenig GPS-Punkte.'); return; }
   rr = { route, m:0, v:0, t:0, last:0, running:false, timer:null, mode:'sim', watts:Math.round(ftp() * .65), data:emptyData(), w:null, i:0, stepT:0 };
@@ -1929,7 +2039,19 @@ function finishRoute(){
   if (r.data.s.length <= 60) dropLive();
   $('routeRide').hidden = true; $('routePick').hidden = false; renderRoutes();
 }
+// Maximalpuls: gemessener Wert, sonst Schätzung aus Alter (Frauen: Gulati, sonst Tanaka)
+function showProfile(){
+  ['sex','born','hrmax'].forEach(k => $(k).value = store.get(k) || '');
+  const born = Number(store.get('born')), own = Number(store.get('hrmax')), age = born ? new Date().getFullYear() - born : 0;
+  const est = age >= 10 && age <= 100 ? Math.round(store.get('sex') === 'w' ? 206 - .88 * age : 208 - .7 * age) : 0;
+  const max = own || est;
+  $('hrInfo').textContent = !max ? 'Mit Geburtsjahr schätzt die App deinen Maximalpuls.' :
+    'Maximalpuls ' + max + (own ? ' (gemessen)' : ' (geschätzt, kann um 10 Schläge oder mehr abweichen)') + ' · Pulszonen: ' +
+    [.5,.6,.7,.8,.9].map((f, i) => 'Z' + (i+1) + ' ' + Math.round(max*f) + '–' + Math.round(max*(f+.1))).join(', ');
+}
 function initRoutes(){
+  ['sex','born','hrmax'].forEach(k => $(k).onchange = () => { store.set(k, $(k).value); showProfile(); });
+  showProfile();
   $('routeFile').onchange = async ev => { try { await importRoute([...ev.target.files]); } catch(e){ $('routeMsg').textContent = e.message; } ev.target.value = ''; };
   $('rGo').onclick = toggleRoute;
   ['2d','sat','map','world'].forEach(v => $('view-' + v).onclick = () => setView(v));
@@ -2249,9 +2371,10 @@ async function showWorld(){
       const v = [];
       for (let i = 0; i < near.length; i++){
         const n = near[i]; if (n + 1 >= count || (dashed && n % 3 === 2)) continue;
-        const a = path[n], b = path[n+1], len = Math.hypot(b.x - a.x, b.z - a.z) || 1, sx = -(b.z - a.z) / len, sz = (b.x - a.x) / len;
-        const q = (p, o) => [p.x + sx*o, p.y + lift, p.z + sz*o];
-        v.push(...q(a, from), ...q(a, to), ...q(b, from), ...q(b, from), ...q(a, to), ...q(b, to));
+        // Querrichtung je Punkt aus den Nachbarn, damit benachbarte Stücke in Kurven lückenlos anschließen
+        const q = (k, o) => { const p = path[k], u = path[Math.max(0, k-1)], w = path[Math.min(count-1, k+1)], len = Math.hypot(w.x - u.x, w.z - u.z) || 1;
+          return [p.x - (w.z - u.z) / len * o, p.y + lift, p.z + (w.x - u.x) / len * o]; };
+        v.push(...q(n, from), ...q(n, to), ...q(n+1, from), ...q(n+1, from), ...q(n, to), ...q(n+1, to));
       }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(v, 3)); g.computeVertexNormals();
       ground.add(new T.Mesh(g, new T.MeshBasicMaterial({ color, side:T.DoubleSide })));
@@ -2529,7 +2652,7 @@ async function cloudSync(){
 async function refreshAll(){
   try {
     await dedupe();
-    $('ftp').value = store.get('ftp') || 140; $('mass').value = store.get('mass') || 85; $('body').value = store.get('body') || '';
+    $('ftp').value = store.get('ftp') || 140; $('mass').value = store.get('mass') || 85; $('body').value = store.get('body') || ''; showProfile();
     loadPlan(); extendPlan(); render(); showHome();
     await renderHistory(); if (!$('tab-home').hidden) await renderHome(); if (!rr) await renderRoutes();
   } catch(e){ log(e.message); }
@@ -2637,7 +2760,9 @@ async function makeLoop(km, home){
   }
   if (!best) throw error || new Error('Keine Route gefunden.');
   const id = 'loop-' + Date.now();
-  return makeRoute(id, 'Rundtour ' + Math.round(best.length / 1000) + ' km vom ' + new Date().toLocaleDateString('de-DE'), best.points);
+  const made = trimSpurs(makeRoute(id, 'Rundtour', best.points));
+  made.name = 'Rundtour ' + Math.round(made.length / 1000) + ' km vom ' + new Date().toLocaleDateString('de-DE');
+  return made;
 }
 // Schon gefahrene Runden: gleicher Start (bis 1 km) und Länge höchstens 15 % daneben
 async function pastLoops(km, start){
@@ -2681,6 +2806,7 @@ async function newLoop(){
 }
 function showLoop(){
   $('loopResult').hidden = false;
+  $('loopSend').hidden = !loopFor; $('loopRide').hidden = !!loopFor;
   $('loopInfo').textContent = loop.name + ' · ' + de(Math.round(loop.length / 100) / 10) + ' km · ' + loop.climb + ' Höhenmeter';
   if (loopMap){ loopMap.remove(); loopMap = null; }
   $('loopMapBox').hidden = !window.L;
@@ -2800,7 +2926,8 @@ function initLoop(){
   $('wrShow').onclick = () => showWahooRoutes();
   $('homeHere').onclick = locateHome; $('homeType').onclick = typeHome;
   $('loopGo').onclick = newLoop; $('loopAgain').onclick = newLoop;
-  $('loopSave').onclick = async () => { await putRoute(loop); await renderRoutes(); $('loopMsg').textContent = 'Gespeichert, steht jetzt unten in der Liste.'; };
+  $('loopSave').onclick = async () => { await putRoute(loop); await renderRoutes(); $('loopResult').hidden = true; $('loopMsg').textContent = 'Gespeichert, steht jetzt unten in der Liste.'; };
+  $('loopRide').onclick = async () => { await putRoute(loop); chooseRoute(loop); };
   $('loopSend').onclick = () => sendLoop(loop, $('loopSend'), $('loopMsg'));
   showHome();
 }
